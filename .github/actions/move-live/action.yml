@@ -1,0 +1,22 @@
+name: Move live
+description: Moves the branch live forward to a tested commit, never back and never by force
+inputs:
+  commit:
+    description: The commit that passed CI
+    required: true
+  token:
+    description: A token that may push to the repository
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    # A Node that runs TypeScript as it is.
+    - uses: actions/setup-node@v7
+      with:
+        node-version: current
+    - name: Move live to the tested commit
+      shell: bash
+      env:
+        COMMIT: ${{ inputs.commit }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: node "$GITHUB_ACTION_PATH/moveLive.ts"

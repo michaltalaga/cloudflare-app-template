@@ -1,0 +1,22 @@
+// Type-checks this template's own TypeScript: the move-live action. Node runs it as it is, stripping
+// the types, so only erasable syntax is allowed and imports name the .ts file. The app's code is
+// type-checked in a rendered project (scripts/test-template.sh).
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [".github/actions/**/*.ts"]
+}
