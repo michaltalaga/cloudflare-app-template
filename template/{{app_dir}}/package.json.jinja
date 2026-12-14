@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "lint": "oxlint --no-error-on-unmatched-pattern",
-    "format": "prettier --write . && oxlint --fix",
+    "format": "dprint fmt && oxlint --fix",
     "typecheck": "tsc",
     "test:infra": "node --test \"tests/infra/*.test.ts\"",
     "e2e": "playwright test",
@@ -16,21 +16,26 @@
     "prepare": "cd .. && husky {{ app_dir }}/.husky"
   },
   "devDependencies": {
+    "@dprint/json": "0.28.3",
+    "@dprint/markdown": "0.31.1",
+    "@dprint/typescript": "0.104.2",
     "@playwright/test": "1.66.0",
     "@types/node": "^26.6.12",
+    "dprint": "0.67.1",
+    "dprint-plugin-malva": "0.16.2",
+    "dprint-plugin-markup": "0.28.0",
     "husky": "^9.1.7",
     "jsonc-parser": "^3.3.1",
     "lint-staged": "^17.7.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "prettier": "3.10.3",
     "typescript": "^7.0.2",
     "wrangler": "4.173.1"
   },
   "lint-staged": {
     "*": [
       "oxlint --fix --no-error-on-unmatched-pattern",
-      "prettier --write --ignore-unknown"
+      "dprint fmt --allow-no-files"
     ]
   }
 }
