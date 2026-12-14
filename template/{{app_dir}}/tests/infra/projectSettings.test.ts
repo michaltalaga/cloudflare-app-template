@@ -1,4 +1,3 @@
-// oxlint-disable typescript/no-floating-promises -- node:test awaits the tests it is given.
 // Checks this project's own Cloudflare settings: the wiring that makes a tested commit deploy.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
