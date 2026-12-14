@@ -1,0 +1,39 @@
+// Cloudflare settings that wrangler.jsonc can't hold: the Workers Builds trigger that deploys the app
+// whenever the branch live moves. Only CI moves live, to a commit of main that passed every test, so
+// untested code never deploys. `npm run deploy` runs wrangler deploy, then applies this file (see
+// infra/cloudflare). The account and the Worker come from wrangler.jsonc. Change these settings here,
+// never in the Cloudflare dashboard.
+{
+  // The GitHub repository Cloudflare builds from.
+  "repository": {
+    "owner_id": "{{ github_owner_id }}",
+    "owner_name": "{{ github_owner }}",
+    "repo_id": "{{ github_repo_id }}",
+    "repo_name": "{{ github_repo }}"
+  },
+  // A build token already on the account. Cloudflare deploys with it.
+  "build_token_name": "{{ build_token_name }}",
+  "trigger": {
+    "name": "Deploy live",
+    "branch": "live",
+    "root_directory": "/{{ app_dir }}",
+    "build_command": "",
+    "deploy_command": "npm run deploy",
+    "build_caching": true,
+    // Build watch paths, from the repository root. A move of live deploys only if it changes a file that
+    // matches an include and no exclude. A * at the start or end of a rule matches any characters. Only
+    // the app itself deploys: docs, workflows, tests, tooling settings and the infra code don't.
+    "watch_paths": {
+      "include": ["{{ app_dir }}/*"],
+      "exclude": [
+        "{{ app_dir }}/tests/*",
+        "{{ app_dir }}/infra/*",
+        "{{ app_dir }}/playwright.config.ts",
+        "{{ app_dir }}/.husky/*",
+        "{{ app_dir }}/.oxlintrc.json",
+        "{{ app_dir }}/.prettierrc.json",
+        "{{ app_dir }}/.prettierignore"
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+// Infrastructure as code for {{ project_name }}'s Cloudflare Worker. Whenever CI moves the branch live to a
+// tested commit, Cloudflare Workers Builds runs `npm run deploy`: wrangler deploy creates or updates
+// everything described here, then the build settings in wrangler.builds.jsonc are applied. Add databases,
+// Durable Objects, KV, R2 and routes here, never in the dashboard.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "{{ worker_name }}",
+  "account_id": "{{ cloudflare_account_id }}",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": true,
+{%- if custom_domain %}
+  // The app's own domain. Wrangler creates its DNS record and certificate.
+  "routes": [{ "pattern": "{{ custom_domain }}", "custom_domain": true }],
+{%- endif %}
+  // The app's files, served as they are. An app with a build step adds "build": { "command": "npm run build" }
+  // and points the directory at the build's output: wrangler then builds before every deploy and e2e run.
+  "assets": {
+    "directory": "./public"
+  }
+}

@@ -1,0 +1,100 @@
+# Copier template layered on top of project-template: deploy to Cloudflare Workers and test in a browser.
+# Add to a project made from project-template (in the project, reusing its answers):
+#   uvx copier copy --data-file .copier-answers.yml gh:michaltalaga/cloudflare-app-template .
+# Pull in changes:
+#   uvx copier update --answers-file .copier-answers.cloudflare.yml
+_min_copier_version: "9.5"
+_subdirectory: template
+_answers_file: .copier-answers.cloudflare.yml
+
+# Files the project owns after the first copy: an update never renders them again. They are excluded
+# on update rather than listed in _skip_if_exists, because Copier recreates a skipped file that the
+# project deleted, and project-template's package.json must be replaced on the first copy.
+_exclude:
+  - "{% if _copier_operation == 'update' %}{{ app_dir }}/package.json{% endif %}"
+  - "{% if _copier_operation == 'update' %}{{ app_dir }}/wrangler.jsonc{% endif %}"
+  - "{% if _copier_operation == 'update' %}{{ app_dir }}/public{% endif %}"
+  - "{% if _copier_operation == 'update' %}{{ app_dir }}/tests/e2e/home.spec.ts{% endif %}"
+
+_message_after_copy: |
+  Cloudflare is set up in {{ app_dir }}/. Before the first deploy (see README of cloudflare-app-template):
+  1. Cloudflare's GitHub app needs access to {{ github_owner }}/{{ github_repo }}.
+  2. A build token named "{{ build_token_name }}" must exist on the account, with Account > Workers Builds Configuration > Edit.
+  3. From a Claude cloud session on the "{{ cloud_environment }}" environment, in {{ app_dir }}/:
+     CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts
+  Then every push to main that passes CI deploys.
+
+# The same questions as project-template: --data-file .copier-answers.yml answers them.
+project_name:
+  type: str
+  help: Project name, as people write it (e.g. Looting Hell)
+  validator: "{% if not project_name.strip() %}Give the project a name.{% endif %}"
+
+project_slug:
+  type: str
+  help: Short name for package.json and folders
+  default: "{{ project_name | lower | replace(' ', '-') }}"
+
+project_description:
+  type: str
+  help: One sentence on what the project is
+  default: ""
+
+owner_name:
+  type: str
+  help: Owner's first name, as the rules mention them
+  default: Michal
+
+app_dir:
+  type: str
+  help: Folder that holds the Node app (package.json, tests, lint and format settings)
+  default: app
+  validator: "{% if not (app_dir | regex_search('^[A-Za-z0-9._-]+$')) %}Give one folder name, without slashes.{% endif %}"
+
+# Cloudflare.
+worker_name:
+  type: str
+  help: Cloudflare Worker name
+  default: "{{ project_slug }}"
+  validator: "{% if not (worker_name | regex_search('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')) %}Use up to 63 lowercase letters, digits or dashes.{% endif %}"
+
+cloudflare_account_id:
+  type: str
+  help: Cloudflare account ID (dashboard > Workers & Pages, right column)
+  validator: "{% if not (cloudflare_account_id | regex_search('^[0-9a-f]{32}$')) %}It is 32 hexadecimal characters.{% endif %}"
+
+custom_domain:
+  type: str
+  help: The app's own domain, e.g. example.com (leave empty to use workers.dev only)
+  default: ""
+
+build_token_name:
+  type: str
+  help: Name of the Workers Builds token Cloudflare deploys with (one can serve several apps)
+  default: "{{ worker_name }}-deploy"
+
+cloud_environment:
+  type: str
+  help: Claude Code cloud environment whose network settings hold the Cloudflare API token
+  default: "{{ project_slug }}"
+
+# The GitHub repository Cloudflare builds from.
+github_owner:
+  type: str
+  help: GitHub owner of the repository
+  default: michaltalaga
+
+github_repo:
+  type: str
+  help: GitHub repository name
+  default: "{{ project_slug }}"
+
+github_owner_id:
+  type: str
+  help: "Owner's numeric GitHub ID: gh api users/{{ github_owner }} --jq .id"
+  validator: "{% if not (github_owner_id | regex_search('^[0-9]+$')) %}Digits only.{% endif %}"
+
+github_repo_id:
+  type: str
+  help: "Repository's numeric GitHub ID: gh api repos/{{ github_owner }}/{{ github_repo }} --jq .id"
+  validator: "{% if not (github_repo_id | regex_search('^[0-9]+$')) %}Digits only.{% endif %}"
