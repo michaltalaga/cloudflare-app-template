@@ -1,0 +1,30 @@
+# Tests this template: the move-live action's types and tests, then a project rendered from
+# project-template with this template on top, checked (scripts/test-template.sh).
+# The shared workflow next to this file runs only when a project calls it.
+name: Test template
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Render and check a project
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: current
+      - name: Install uv
+        run: pipx install uv
+      - name: Type check and test the move-live action
+        run: npm ci && npm run check
+      - name: Render and check
+        run: scripts/test-template.sh

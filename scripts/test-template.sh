@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Renders a project from project-template, layers this template on top with project-template's answers,
+# and checks the result: of project-template's files only the app's package.json changes, and it keeps
+# everything project-template put in it; there is no JavaScript file; the workflows are valid and call
+# the shared one correctly; the hook tests and `npm run check` pass (lint, types, infra tests, browser
+# tests with a screenshot); a visible change fails the screenshot; and an update of this template leaves
+# the files the project owns alone.
+# Needs node, npm, git and uv. Set PROJECT_TEMPLATE to use a local project-template. In a Claude cloud
+# session, set CHROMIUM_PATH (see template/.claude/rules/cloudflare.md.jinja); otherwise Playwright's
+# Chromium is installed.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BASE_TEMPLATE=${PROJECT_TEMPLATE:-gh:michaltalaga/project-template}
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+TEMPLATE="$WORK/template"
+PROJECT="$WORK/project"
+APP="$PROJECT/app"
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
+
+step() { printf '\n== %s\n' "$1"; }
+commit_all() { git -C "$1" add --all && git -C "$1" commit --quiet --no-verify --allow-empty -m "$2"; }
+# The files the project owns after the first copy, as copier.yml excludes them on update.
+OWNED=(app/package.json app/wrangler.jsonc app/public/index.html app/tests/e2e/home.spec.ts)
+
+step "Snapshot this template, uncommitted changes included"
+cp -R "$ROOT" "$TEMPLATE"
+rm -rf "$TEMPLATE/node_modules"
+commit_all "$TEMPLATE" "Snapshot"
+
+step "Render project-template"
+uvx copier copy --quiet --defaults --data project_name="Template Test" "$BASE_TEMPLATE" "$PROJECT"
+git -C "$PROJECT" init --quiet --initial-branch main
+commit_all "$PROJECT" "project-template"
+
+step "Layer this template on top, with project-template's answers"
+(cd "$PROJECT" && uvx copier copy --quiet --defaults --overwrite --vcs-ref HEAD --data-file .copier-answers.yml \
+  --data cloudflare_account_id=0123456789abcdef0123456789abcdef --data github_owner_id=1 --data github_repo_id=2 \
+  "$TEMPLATE" .)
+changed=$(git -C "$PROJECT" diff --name-only)
+[ "$changed" = "app/package.json" ] || { printf 'Changed files of project-template:\n%s\n' "$changed"; exit 1; }
+git -C "$PROJECT" show HEAD:app/package.json > "$WORK/base-package.json"
+node --input-type=module - "$WORK/base-package.json" "$APP/package.json" <<'EOF'
+// package.json keeps every script, package and lint-staged rule that project-template gave it.
+import { readFileSync } from "node:fs";
+const [base, layered] = process.argv.slice(2).map((file) => JSON.parse(readFileSync(file, "utf8")));
+const missing = [
+  ...Object.keys(base.scripts).filter((name) => !(name in layered.scripts)).map((name) => `script ${name}`),
+  ...Object.keys(base.devDependencies).filter((name) => !(name in layered.devDependencies)).map((name) => `package ${name}`),
+];
+if (JSON.stringify(base["lint-staged"]) !== JSON.stringify(layered["lint-staged"])) missing.push("lint-staged rules");
+if (missing.length > 0) throw new Error(`package.json lost: ${missing.join(", ")}`);
+EOF
+commit_all "$PROJECT" "cloudflare-app-template"
+js=$(git -C "$PROJECT" ls-files '*.js' '*.mjs' '*.cjs'; git -C "$TEMPLATE" ls-files '*.js' '*.mjs' '*.cjs' '*.js.jinja' '*.mjs.jinja')
+[ -z "$js" ] || { printf 'JavaScript files, where everything is TypeScript:\n%s\n' "$js"; exit 1; }
+
+step "Lint the workflows, with the shared one wired in locally"
+LINT="$WORK/lint/.github/workflows"
+mkdir -p "$LINT"
+cp "$ROOT"/.github/workflows/*.yml "$LINT/"
+cp "$ROOT"/.github/workflows/move-live.yml "$LINT/shared-move-live.yml"
+cp "$PROJECT"/.github/workflows/move-live.yml "$LINT/project-move-live.yml"
+sed -i 's#michaltalaga/cloudflare-app-template/\.github/workflows/\([a-z-]*\.yml\)@main#./.github/workflows/shared-\1#' "$LINT"/project-move-live.yml
+git -C "$WORK/lint" init --quiet
+(cd "$WORK/lint" && uvx --from actionlint-py actionlint)
+
+step "Install the app"
+(cd "$APP" && npm install --no-audit --no-fund --loglevel error)
+if [ -z "${CHROMIUM_PATH:-}" ]; then (cd "$APP" && npx playwright install --with-deps chromium); fi
+
+step "Hook tests"
+(cd "$PROJECT" && node --test ".claude/hooks/*.test.ts")
+
+step "Write the screenshot baselines, as a first run outside CI does"
+(cd "$APP" && npx playwright test --update-snapshots=missing)
+ls "$APP"/tests/e2e/*-snapshots/*.png
+
+step "npm run check"
+(cd "$APP" && npm run check)
+
+step "A visible change fails the screenshot"
+sed -i 's#<h1>#<h1 style="padding-top: 4rem">#' "$APP/public/index.html"
+if (cd "$APP" && CI=1 npx playwright test >/dev/null 2>&1); then echo "The screenshot missed a visible change."; exit 1; fi
+git -C "$PROJECT" checkout --quiet -- app/public/index.html
+commit_all "$PROJECT" "Baselines"
+
+step "An update leaves the files the project owns alone"
+for file in "${OWNED[@]}"; do printf '\n' >> "$PROJECT/$file"; done
+commit_all "$PROJECT" "The project changes its own files"
+SOURCE="$TEMPLATE/template/{{app_dir}}"
+for file in package.json.jinja wrangler.jsonc.jinja public/index.html.jinja tests/e2e/home.spec.ts playwright.config.ts; do
+  printf '\n// next version\n' >> "$SOURCE/$file"
+done
+commit_all "$TEMPLATE" "Next version"
+(cd "$PROJECT" && uvx copier update --quiet --defaults --answers-file .copier-answers.cloudflare.yml)
+for file in "${OWNED[@]}"; do
+  git -C "$PROJECT" diff --quiet HEAD -- "$file" || { echo "The update changed $file."; exit 1; }
+done
+grep -q "next version" "$APP/playwright.config.ts" || { echo "The update didn't bring the template's change."; exit 1; }
+
+step "All passed"
