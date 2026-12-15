@@ -27,7 +27,7 @@ _message_after_copy: |
 # The same questions as project-template: --data-file .copier-answers.yml answers them.
 project_name:
   type: str
-  help: Project name, as people write it (e.g. Looting Hell)
+  help: Project name, as people write it (e.g. My App)
   validator: "{% if not project_name.strip() %}Give the project a name.{% endif %}"
 
 project_slug:
