@@ -4,7 +4,7 @@ This repository is a Copier template layered on top of `michaltalaga/project-tem
 
 - project-template's rules apply here too: its `template/CLAUDE.md.jinja` (how we work, clean code, tests, docs). Read `{{ … }}` in them as this repository's values.
 - The Cloudflare rules every project gets are imported at the end, and they apply here too.
-- Keep only what any Cloudflare app needs. A framework, a build tool or anything one app wants belongs in that app. Assume nothing about what kind of app it is (a game, a site, an API), and name no real project, not even as an example.
+- Keep only what any Cloudflare app needs. A framework, a build tool or anything one app wants belongs in that app. Assume nothing about the app beyond running on Cloudflare Workers, and name no real project, not even as an example.
 - Everything is TypeScript, run by Node as it is (no build step).
 - Never render a file that project-template renders, except the app's `package.json` on the first copy. Add files of this layer's own instead, and put rules for Claude in `.claude/rules/`.
 - A shared workflow or action must keep working for projects that haven't run `copier update` yet: add inputs with defaults, never rename or remove one.
