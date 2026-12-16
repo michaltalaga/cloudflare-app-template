@@ -4,6 +4,7 @@ import { Kysely } from "kysely";
 import { DurableObjectSqliteDialect, type SqlStorage } from "kysely-durable-objects";
 import { ACCOUNT_PAGE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from "./accounts.ts";
 import { authOptions } from "./authOptions.ts";
+import { keepAnAdmin } from "./roles.ts";
 import { offeredProviders, signInSecret, type SignInProvider, type WorkerSettings } from "./signInProvider.ts";
 
 /** The Durable Object's state: the part of Cloudflare's type that the accounts object uses. */
@@ -45,10 +46,11 @@ export function accountsObject(providers: readonly SignInProvider[]) {
       return auth.handler(request);
     }
 
-    /** Creates or extends Better Auth's tables to match the installed version. */
+    /** Creates or extends Better Auth's tables to match the installed version, and makes sure an account is admin. */
     async #createTables(): Promise<void> {
       const { runMigrations } = await getMigrations(authOptions(this.#db, SCHEMA_SECRET, SCHEMA_ORIGIN, []));
       await runMigrations();
+      await keepAnAdmin(this.#db);
     }
 
     #authFor(origin: string): Auth | null {

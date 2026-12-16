@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { type AccountsNamespace, isAccountsPath, readSignedInUser } from "../../worker/auth/accounts.ts";
+import { type AccountsNamespace, isAccountsPath, isAdmin, listAccounts, readSignedInUser } from "../../worker/auth/accounts.ts";
 
 const APP = "https://app.example.com";
 const USER = { id: "user-1", name: "Ada", email: "ada@example.com" };
@@ -65,5 +65,45 @@ describe("signed-in user", () => {
     const { accounts } = fakeAccounts(() => new Response(null, { status: 503 }));
 
     assert.equal(await readSignedInUser(new Request(`${APP}/account`, { headers: { cookie: "session=abc" } }), accounts), null);
+  });
+});
+
+describe("admin role", () => {
+  test("belongs to a user whose roles include admin, and to no one else", () => {
+    assert.equal(isAdmin({ ...USER, role: "admin" }), true);
+    assert.equal(isAdmin({ ...USER, role: "user,admin" }), true);
+    assert.equal(isAdmin({ ...USER, role: "user" }), false);
+    assert.equal(isAdmin({ ...USER, role: null }), false);
+    assert.equal(isAdmin(USER), false);
+    assert.equal(isAdmin(null), false);
+  });
+});
+
+describe("account list", () => {
+  const LISTED = { ...USER, role: "admin", createdAt: "2026-01-02T03:04:05.000Z" };
+
+  test("asks Better Auth's admin list with the request's cookies, oldest first", async () => {
+    const { accounts, asked } = fakeAccounts(() => Response.json({ users: [LISTED], total: 1 }));
+
+    const list = await listAccounts(new Request(`${APP}/account/all`, { headers: { cookie: "session=abc" } }), accounts);
+
+    assert.deepEqual(list, { accounts: [LISTED], total: 1 });
+    const url = new URL(asked[0]?.url ?? "");
+    assert.equal(url.pathname, "/api/auth/admin/list-users");
+    assert.equal(url.searchParams.get("sortBy"), "createdAt");
+    assert.equal(asked[0]?.headers.get("cookie"), "session=abc");
+  });
+
+  test("is refused when Better Auth refuses, as it does for anyone but an admin", async () => {
+    const { accounts } = fakeAccounts(() => new Response(null, { status: 403 }));
+
+    assert.equal(await listAccounts(new Request(`${APP}/account/all`, { headers: { cookie: "session=abc" } }), accounts), null);
+  });
+
+  test("is refused without cookies, without asking the accounts object", async () => {
+    const { accounts, asked } = fakeAccounts(() => Response.json({ users: [LISTED], total: 1 }));
+
+    assert.equal(await listAccounts(new Request(`${APP}/account/all`), accounts), null);
+    assert.equal(asked.length, 0);
   });
 });

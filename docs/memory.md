@@ -8,6 +8,7 @@ Lasting decisions and hard-won facts about this template repository, one line ea
 - No framework or build tool: the app serves `public/` as it is until it adds its own build. Browser tests run on `wrangler dev`, so they fit any Cloudflare app.
 - Copier can't merge two templates' JSON, so this layer renders the whole app `package.json` on the first copy; `scripts/test-template.sh` fails if it drops anything project-template put in it.
 - Social login is Better Auth in one Durable Object, through `kysely-durable-objects`, not D1 (Michal, 2026-12-16): Durable Objects are what the apps already use. It is an option, off by default, since an app without users needs none of it.
+- Roles (Michal, 2026-12-16): the first account to sign in is admin and sees every account; whenever no account is admin, the oldest becomes it, which also covers accounts made before roles existed.
 - Sign-in client IDs are Worker secrets, like the client secrets, not `vars` in `wrangler.jsonc`: projects' repositories may be public (Michal, 2026-12-16).
 
 ## Learned

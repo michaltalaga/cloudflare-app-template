@@ -5,6 +5,7 @@ Users sign in with an account they already have: Google, Microsoft, GitHub, Disc
 - **How it works.** Better Auth, an open-source sign-in package, runs in one Durable Object, `AccountsObject`, and keeps every account and session in that object's own SQLite database (through Kysely and `kysely-durable-objects`; no D1). The Worker hands it `/api/auth/*` (Better Auth's own routes, the providers' callbacks among them) and `/account/sign-in/<provider>` and `/account/sign-out`, and shows the account page at `/account`.
 - **Whose code.** `{{ app_dir }}/worker/auth/` is the template's: improve it there. `worker/main.ts` is the project's: it chooses the providers and routes the Worker's requests, and the app's own routes go there.
 - **Who is signed in.** App code calls `readSignedInUser(request, env.ACCOUNTS)`. The user's `id` names their data.
+- **Roles.** Better Auth's admin plugin gives each account a role. The first account to sign in becomes admin, and whenever no account is admin the oldest one becomes it, so the app always has one. An admin sees every account at `/account/all` and may use Better Auth's admin routes (`/api/auth/admin/*`); app code checks `isAdmin(user)`.
 - **Durable Object transactions.** The object's database can't run Kysely's transactions, so Better Auth runs without them (`type: "sqlite"` and no `transaction` setting). Keep it that way; the object handles one request at a time.
 
 ## Turning on a provider

@@ -21,6 +21,16 @@ describe("account page", () => {
     assert.deepEqual(signInLinks(html), []);
   });
 
+  test("links an admin to every account, and no one else", async () => {
+    const admin = await accountPage({ user: { ...USER, role: "admin" }, providers: [], signInFailed: false }).text();
+    const player = await accountPage({ user: { ...USER, role: "user" }, providers: [], signInFailed: false }).text();
+    const older = await accountPage({ user: USER, providers: [], signInFailed: false }).text();
+
+    assert.ok(admin.includes('href="/account/all"'));
+    assert.ok(!player.includes('href="/account/all"'));
+    assert.ok(!older.includes('href="/account/all"'));
+  });
+
   test("shows a user's name as text, never as markup", async () => {
     const html = await accountPage({ user: { ...USER, name: '<img src=x onerror="alert(1)">' }, providers: [], signInFailed: false }).text();
 

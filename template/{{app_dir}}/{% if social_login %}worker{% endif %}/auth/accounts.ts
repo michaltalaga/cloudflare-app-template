@@ -9,6 +9,13 @@ export const ACCOUNT_PAGE_PATH = "/account";
 export const SIGN_IN_PATH = "/account/sign-in/";
 /** A form posted here signs the user out. */
 export const SIGN_OUT_PATH = "/account/sign-out";
+/** Every account, for an admin. */
+export const ACCOUNT_LIST_PATH = "/account/all";
+
+/** The role that may see and manage every account. The first account to sign in gets it (roles.ts). */
+export const ADMIN_ROLE = "admin";
+/** The most accounts the account list shows at once. */
+const ACCOUNT_LIST_LIMIT = 1000;
 
 /** Every account lives in this one Durable Object. */
 const ACCOUNTS_OBJECT_NAME = "accounts";
@@ -23,6 +30,25 @@ export interface SignedInUser {
   readonly id: string;
   readonly name: string;
   readonly email: string;
+  /** Better Auth's roles, comma-separated, such as "admin"; null for an account made before roles existed. */
+  readonly role?: string | null;
+}
+
+/** An account as an admin sees it in the list of every account. */
+export interface AccountSummary extends SignedInUser {
+  readonly createdAt: string;
+  readonly banned?: boolean | null;
+}
+
+/** Every account, or as many as fit on the list, and how many there are in all. */
+export interface AccountList {
+  readonly accounts: readonly AccountSummary[];
+  readonly total: number;
+}
+
+/** Whether this user has the admin role. */
+export function isAdmin(user: SignedInUser | null): boolean {
+  return user?.role?.split(",").includes(ADMIN_ROLE) ?? false;
 }
 
 /** Whether the accounts Durable Object answers this path. */
@@ -37,11 +63,21 @@ export function forwardToAccounts(request: Request, accounts: AccountsNamespace)
 
 /** The user signed in with this request's cookies, or null. */
 export async function readSignedInUser(request: Request, accounts: AccountsNamespace): Promise<SignedInUser | null> {
+  const session = await askAsUser<{ user: SignedInUser } | null>(request, accounts, "/get-session");
+  return session?.user ?? null;
+}
+
+/** Every account, oldest first, when the user signed in with this request's cookies is an admin; otherwise null. */
+export async function listAccounts(request: Request, accounts: AccountsNamespace): Promise<AccountList | null> {
+  const list = await askAsUser<{ users: AccountSummary[]; total: number }>(request, accounts, `/admin/list-users?sortBy=createdAt&limit=${ACCOUNT_LIST_LIMIT}`);
+  return list === null ? null : { accounts: list.users, total: list.total };
+}
+
+/** Asks Better Auth, with the request's cookies, for what it answers at the given path; null when it refuses. */
+async function askAsUser<T>(request: Request, accounts: AccountsNamespace, path: string): Promise<T | null> {
   const cookie = request.headers.get("cookie");
   if (cookie === null) return null;
-  const sessionRequest = new Request(new URL(`${AUTH_PATH}/get-session`, request.url), { headers: { cookie } });
-  const response = await forwardToAccounts(sessionRequest, accounts);
+  const response = await forwardToAccounts(new Request(new URL(`${AUTH_PATH}${path}`, request.url), { headers: { cookie } }), accounts);
   if (!response.ok) return null;
-  const session = (await response.json()) as { user: SignedInUser } | null;
-  return session?.user ?? null;
+  return (await response.json()) as T;
 }
