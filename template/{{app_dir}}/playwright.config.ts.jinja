@@ -8,6 +8,16 @@ const SERVER_START_TIMEOUT_MS = 120_000;
 /** Pixels a screenshot may differ by: absorbs anti-aliasing between browser builds, never a moved or changed element. */
 const MAX_DIFF_PIXELS = 100;
 const ON_CI = Boolean(process.env["CI"]);
+{%- if social_login %}
+/** Where the stand-in sign-in provider runs (tests/e2e/fakeSignInProvider.ts). */
+const SIGN_IN_PROVIDER_PORT = 8789;
+const SIGN_IN_PROVIDER_URL = `http://127.0.0.1:${SIGN_IN_PROVIDER_PORT}`;
+/** Signs the test runs' sessions. The deployed Worker has a secret of its own (.claude/rules/social-login.md). */
+const TEST_SIGN_IN_SECRET = "browser-tests-only-not-the-deployed-secret";
+/** Settings `wrangler dev` gives the Worker in the tests: the test provider's server, and the test secret. */
+const TEST_SETTINGS = { TEST_SIGN_IN_URL: SIGN_IN_PROVIDER_URL, BETTER_AUTH_SECRET: TEST_SIGN_IN_SECRET };
+const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--var ${name}:${value}`).join(" ");
+{%- endif %}
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -32,6 +42,24 @@ export default defineConfig({
       },
     },
   ],
+{%- if social_login %}
+  webServer: [
+    // The stand-in sign-in provider that the Worker's test provider signs in with.
+    {
+      command: `node tests/e2e/fakeSignInProvider.ts ${SIGN_IN_PROVIDER_PORT}`,
+      url: SIGN_IN_PROVIDER_URL,
+      reuseExistingServer: !ON_CI,
+    },
+    // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
+    // the Worker and its assets locally.
+    {
+      command: `npx wrangler dev --ip 127.0.0.1 --port ${PORT} ${WRANGLER_VARS}`,
+      url: BASE_URL,
+      reuseExistingServer: !ON_CI,
+      timeout: SERVER_START_TIMEOUT_MS,
+    },
+  ],
+{%- else %}
   // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
   // the Worker and its assets locally.
   webServer: {
@@ -40,4 +68,5 @@ export default defineConfig({
     reuseExistingServer: !ON_CI,
     timeout: SERVER_START_TIMEOUT_MS,
   },
+{%- endif %}
 });

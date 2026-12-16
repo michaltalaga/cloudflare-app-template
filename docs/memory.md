@@ -7,8 +7,11 @@ Lasting decisions and hard-won facts about this template repository, one line ea
 - Moving `live` is a workflow of its own, started when CI completes (`workflow_run`), so this layer adds files and never edits project-template's CI.
 - No framework or build tool: the app serves `public/` as it is until it adds its own build. Browser tests run on `wrangler dev`, so they fit any Cloudflare app.
 - Copier can't merge two templates' JSON, so this layer renders the whole app `package.json` on the first copy; `scripts/test-template.sh` fails if it drops anything project-template put in it.
+- Social login is Better Auth in one Durable Object, through `kysely-durable-objects`, not D1 (Michal, 2026-12-16): Durable Objects are what the apps already use. It is an option, off by default, since an app without users needs none of it.
 
 ## Learned
 
 - Copier's `_copier_operation` works in `_exclude` (matched against the rendered path) but not in `_skip_if_exists`, and Copier recreates a `_skip_if_exists` file the project deleted. So files the project owns after the first copy are excluded on update.
 - Playwright's `maxDiffPixelRatio` hides real changes on a sparse page: a heading moved by 4rem stayed under 1%. Use a small `maxDiffPixels`.
+- Better Auth's Kysely adapter runs a transaction only when its `transaction` setting is on (and always for MySQL), and `kysely-durable-objects` throws on any; so it works with `type: "sqlite"` and that setting left out (checked in 1.7.30).
+- Better Auth's generic OAuth plugin takes a plain OAuth server's account id from the user info's `id`, not `sub` (`sub` only with OIDC discovery); a stand-in server that answers `sub` fails with "Unable to derive provider account identity".

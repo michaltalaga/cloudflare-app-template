@@ -15,6 +15,8 @@ _exclude:
   - "{% if _copier_operation == 'update' %}{{ app_dir }}/wrangler.jsonc{% endif %}"
   - "{% if _copier_operation == 'update' %}{{ app_dir }}/public{% endif %}"
   - "{% if _copier_operation == 'update' %}{{ app_dir }}/tests/e2e/home.spec.ts{% endif %}"
+  - "{% if _copier_operation == 'update' %}{{ app_dir }}/worker/main.ts{% endif %}"
+  - "{% if _copier_operation == 'update' %}{{ app_dir }}/tests/e2e/signIn.spec.ts{% endif %}"
 
 _message_after_copy: |
   Cloudflare is set up in {{ app_dir }}/. Before the first deploy (see README of cloudflare-app-template):
@@ -23,6 +25,9 @@ _message_after_copy: |
   3. From a Claude cloud session on the "{{ cloud_environment }}" environment, in {{ app_dir }}/:
      CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts
   Then every push to main that passes CI deploys.
+  {%- if social_login %}
+  Sign-in: .claude/rules/social-login.md says how to register the app with each provider and set its secrets.
+  {%- endif %}
 
 # The same questions as project-template: --data-file .copier-answers.yml answers them.
 project_name:
@@ -98,3 +103,9 @@ github_repo_id:
   type: str
   help: "Repository's numeric GitHub ID: gh api repos/{{ github_owner }}/{{ github_repo }} --jq .id"
   validator: "{% if not (github_repo_id | regex_search('^[0-9]+$')) %}Digits only.{% endif %}"
+
+# Optional parts.
+social_login:
+  type: bool
+  help: Let users sign in with Google, Microsoft, GitHub or Discord (Better Auth, accounts in a Durable Object)?
+  default: false

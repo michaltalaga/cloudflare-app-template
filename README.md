@@ -19,6 +19,7 @@ uvx copier update --answers-file .copier-answers.cloudflare.yml   # later: pull 
 - **Cloudflare settings as code** in the app's folder: `wrangler.jsonc`, and `wrangler.builds.jsonc` for what wrangler can't hold (the build trigger and its watch paths). `npm run deploy` applies both.
 - **Browser tests**: Playwright against the app as `wrangler dev` serves it, with screenshot comparisons, plus a starter page and test.
 - **Rules for Claude** in `.claude/rules/cloudflare.md`.
+- **Social login, if asked for** (`social_login`, off by default): sign-in with Google, Microsoft, GitHub or Discord through [Better Auth](https://better-auth.com), with every account and session in one Durable Object's own database, an account page, and a browser test that signs in at a stand-in provider. `.claude/rules/social-login.md` says how to register the app with each provider and where its secrets go.
 
 ## One-time setup for each app
 
@@ -34,4 +35,4 @@ uvx copier update --answers-file .copier-answers.cloudflare.yml   # later: pull 
 
 ## Test
 
-`npm ci && npm run check` type-checks and tests the move-live action. `scripts/test-template.sh` renders a project from project-template with this template on top and checks it: only project-template's `package.json` is replaced and it keeps everything it had, the workflows are valid, `npm run check` passes (infra tests and browser tests), a visible change fails the screenshot, and an update leaves the project's own files alone. CI runs both on every push.
+`npm ci && npm run check` type-checks and tests the move-live action. `scripts/test-template.sh` renders a project from project-template with this template on top and checks it (`SOCIAL_LOGIN=true` turns that option on): only project-template's `package.json` is replaced and it keeps everything it had, the workflows are valid, `npm run check` passes (infra tests and browser tests), a visible change fails the screenshot, and an update leaves the project's own files alone. CI runs both on every push, the render with social login off and on.
