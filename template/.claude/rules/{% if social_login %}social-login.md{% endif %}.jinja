@@ -1,0 +1,39 @@
+# Social login
+
+Users sign in with an account they already have: Google, Microsoft, GitHub or Discord. The app holds no passwords. This comes from cloudflare-app-template's `social_login` option, like `cloudflare.md`.
+
+- **How it works.** Better Auth, an open-source sign-in package, runs in one Durable Object, `AccountsObject`, and keeps every account and session in that object's own SQLite database (through Kysely and `kysely-durable-objects`; no D1). The Worker hands it `/api/auth/*` (Better Auth's own routes, the providers' callbacks among them) and `/account/sign-in/<provider>` and `/account/sign-out`, and shows the account page at `/account`.
+- **Whose code.** `{{ app_dir }}/worker/auth/` is the template's: improve it there. `worker/main.ts` is the project's: it chooses the providers and routes the Worker's requests, and the app's own routes go there.
+- **Who is signed in.** App code calls `readSignedInUser(request, env.ACCOUNTS)`. The user's `id` names their data.
+- **Durable Object transactions.** The object's database can't run Kysely's transactions, so Better Auth runs without them (`type: "sqlite"` and no `transaction` setting). Keep it that way; the object handles one request at a time.
+
+## Turning on a provider
+
+A provider is offered once the Worker has its client ID and client secret. {{ owner_name }} registers the app with each provider once, with this redirect address: `https://{{ custom_domain if custom_domain else "<the app's domain>" }}/api/auth/callback/<provider>`, where `<provider>` is `google`, `microsoft`, `github` or `discord`.
+
+- **Google:** Google Cloud Console > Google Auth Platform > Clients > Create client, type Web application.
+- **Microsoft:** Microsoft Entra admin center > App registrations > New registration, for accounts in any organization and personal Microsoft accounts, redirect type Web; the secret is under Certificates & secrets. It expires (two years at most), so note the date.
+- **GitHub:** Settings > Developer settings > OAuth Apps > New OAuth App.
+- **Discord:** Developer Portal > Applications > New Application > OAuth2.
+
+The client ID goes in `wrangler.jsonc`'s `vars` (`GOOGLE_CLIENT_ID` and so on), like any setting. The client secret is a Worker secret (`GOOGLE_CLIENT_SECRET` and so on).
+
+## Secrets
+
+Secrets are the one Cloudflare setting not kept in files. {{ owner_name }} adds each one in the Cloudflare dashboard (the Worker > Settings > Variables and Secrets, type Secret) or with `npx wrangler secret put <NAME>` in `{{ app_dir }}/`. Never write a secret's value in a file, a commit or a chat, and never ask for one.
+
+- `BETTER_AUTH_SECRET` signs sessions: at least 32 random characters, such as a password manager makes. Without it no provider is offered. Changing it signs everyone out.
+- `<PROVIDER>_CLIENT_SECRET` for each provider.
+
+## Tests
+
+- The browser tests sign in with `testProvider` at a stand-in OAuth server (`tests/e2e/fakeSignInProvider.ts`). `playwright.config.ts` starts that server and gives `wrangler dev` its address as `TEST_SIGN_IN_URL`, with a test-only `BETTER_AUTH_SECRET`.
+- That server signs in whoever asks, so the test provider is offered only to an app on a local address. Never set `TEST_SIGN_IN_URL` on the deployed Worker anyway.
+
+## Turning the option on in an existing project
+
+`uvx copier update --answers-file .copier-answers.cloudflare.yml --data social_login=true` brings the template's files, but not the ones the project owns. Add those by hand, as a new project gets them (render one with the option to copy from):
+
+- `package.json`: the three dependencies, the `test:worker` script, and that script in `check`.
+- `wrangler.jsonc`: `compatibility_flags`, `main`, the assets' `binding` and `run_worker_first`, `durable_objects`, `migrations` and `vars`.
+- `worker/main.ts` and `tests/e2e/signIn.spec.ts`. An app that already has a Worker merges the routes into its own.
