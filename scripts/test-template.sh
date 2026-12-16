@@ -29,7 +29,11 @@ OWNED_SOURCES=(package.json.jinja wrangler.jsonc.jinja public/index.html.jinja t
 # Files the template keeps, whose changes an update brings, and their sources.
 KEPT=(app/playwright.config.ts)
 KEPT_SOURCES=(playwright.config.ts.jinja)
+# With social login, the app has a domain too: wrangler dev then gives the Worker that domain as its address
+# unless told not to, and sign-in must still work in the tests.
+EXTRA_ANSWERS=()
 if [ "$SOCIAL_LOGIN" = true ]; then
+  EXTRA_ANSWERS+=(--data custom_domain=example.com)
   OWNED+=(app/worker/main.ts app/tests/e2e/signIn.spec.ts)
   OWNED_SOURCES+=("{% if social_login %}worker{% endif %}/main.ts" "tests/e2e/{% if social_login %}signIn.spec.ts{% endif %}")
   KEPT+=(app/worker/auth/accounts.ts)
@@ -49,7 +53,7 @@ commit_all "$PROJECT" "project-template"
 step "Layer this template on top, with project-template's answers"
 (cd "$PROJECT" && uvx copier copy --quiet --defaults --overwrite --vcs-ref HEAD --data-file .copier-answers.yml \
   --data cloudflare_account_id=0123456789abcdef0123456789abcdef --data github_owner_id=1 --data github_repo_id=2 \
-  --data social_login="$SOCIAL_LOGIN" "$TEMPLATE" .)
+  --data social_login="$SOCIAL_LOGIN" "${EXTRA_ANSWERS[@]}" "$TEMPLATE" .)
 changed=$(git -C "$PROJECT" diff --name-only)
 [ "$changed" = "app/package.json" ] || { printf 'Changed files of project-template:\n%s\n' "$changed"; exit 1; }
 git -C "$PROJECT" show HEAD:app/package.json > "$WORK/base-package.json"
