@@ -4,7 +4,7 @@
 # everything project-template put in it; there is no JavaScript file; the workflows are valid and call
 # the shared one correctly; the hook tests and `npm run check` pass (lint, types, infra tests, browser
 # tests with a screenshot); a visible change fails the screenshot; and an update of this template leaves
-# the files the project owns alone.
+# the files the project owns alone. SOCIAL_LOGIN=true renders the project with that option on.
 # Needs node, npm, git and uv. Set PROJECT_TEMPLATE to use a local project-template. In a Claude cloud
 # session, set CHROMIUM_PATH (see template/.claude/rules/cloudflare.md.jinja); otherwise Playwright's
 # Chromium is installed.
@@ -12,6 +12,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BASE_TEMPLATE=${PROJECT_TEMPLATE:-gh:michaltalaga/project-template}
+SOCIAL_LOGIN=${SOCIAL_LOGIN:-false}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 TEMPLATE="$WORK/template"
@@ -21,8 +22,19 @@ export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME
 
 step() { printf '\n== %s\n' "$1"; }
 commit_all() { git -C "$1" add --all && git -C "$1" commit --quiet --no-verify --allow-empty -m "$2"; }
-# The files the project owns after the first copy, as copier.yml excludes them on update.
+# The files the project owns after the first copy, as copier.yml excludes them on update, and their sources
+# in template/{{app_dir}}/.
 OWNED=(app/package.json app/wrangler.jsonc app/public/index.html app/tests/e2e/home.spec.ts)
+OWNED_SOURCES=(package.json.jinja wrangler.jsonc.jinja public/index.html.jinja tests/e2e/home.spec.ts)
+# Files the template keeps, whose changes an update brings, and their sources.
+KEPT=(app/playwright.config.ts)
+KEPT_SOURCES=(playwright.config.ts.jinja)
+if [ "$SOCIAL_LOGIN" = true ]; then
+  OWNED+=(app/worker/main.ts app/tests/e2e/signIn.spec.ts)
+  OWNED_SOURCES+=("{% if social_login %}worker{% endif %}/main.ts" "tests/e2e/{% if social_login %}signIn.spec.ts{% endif %}")
+  KEPT+=(app/worker/auth/accounts.ts)
+  KEPT_SOURCES+=("{% if social_login %}worker{% endif %}/auth/accounts.ts")
+fi
 
 step "Snapshot this template, uncommitted changes included"
 cp -R "$ROOT" "$TEMPLATE"
@@ -37,7 +49,7 @@ commit_all "$PROJECT" "project-template"
 step "Layer this template on top, with project-template's answers"
 (cd "$PROJECT" && uvx copier copy --quiet --defaults --overwrite --vcs-ref HEAD --data-file .copier-answers.yml \
   --data cloudflare_account_id=0123456789abcdef0123456789abcdef --data github_owner_id=1 --data github_repo_id=2 \
-  "$TEMPLATE" .)
+  --data social_login="$SOCIAL_LOGIN" "$TEMPLATE" .)
 changed=$(git -C "$PROJECT" diff --name-only)
 [ "$changed" = "app/package.json" ] || { printf 'Changed files of project-template:\n%s\n' "$changed"; exit 1; }
 git -C "$PROJECT" show HEAD:app/package.json > "$WORK/base-package.json"
@@ -90,7 +102,7 @@ step "An update leaves the files the project owns alone"
 for file in "${OWNED[@]}"; do printf '\n' >> "$PROJECT/$file"; done
 commit_all "$PROJECT" "The project changes its own files"
 SOURCE="$TEMPLATE/template/{{app_dir}}"
-for file in package.json.jinja wrangler.jsonc.jinja public/index.html.jinja tests/e2e/home.spec.ts playwright.config.ts; do
+for file in "${OWNED_SOURCES[@]}" "${KEPT_SOURCES[@]}"; do
   printf '\n// next version\n' >> "$SOURCE/$file"
 done
 commit_all "$TEMPLATE" "Next version"
@@ -98,6 +110,8 @@ commit_all "$TEMPLATE" "Next version"
 for file in "${OWNED[@]}"; do
   git -C "$PROJECT" diff --quiet HEAD -- "$file" || { echo "The update changed $file."; exit 1; }
 done
-grep -q "next version" "$APP/playwright.config.ts" || { echo "The update didn't bring the template's change."; exit 1; }
+for file in "${KEPT[@]}"; do
+  grep -q "next version" "$PROJECT/$file" || { echo "The update didn't bring the template's change to $file."; exit 1; }
+done
 
 step "All passed"
