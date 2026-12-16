@@ -10,12 +10,14 @@ export function accountListPage(list: AccountList): Response {
     "Every account",
     `<h1>Every account</h1>
       ${shown}
-      <table>
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
-        <tbody>
-          ${list.accounts.map(accountRow).join("\n          ")}
-        </tbody>
-      </table>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+          <tbody>
+            ${list.accounts.map(accountRow).join("\n            ")}
+          </tbody>
+        </table>
+      </div>
       <a class="button" href="${ACCOUNT_PAGE_PATH}">Back to my account</a>`,
   );
 }

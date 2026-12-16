@@ -25,6 +25,8 @@ function pageHtml(title: string, body: string): string {
         color: #1f1e1b;
       }
       main { display: grid; gap: 0.75rem; justify-items: center; padding: 1rem; }
+      /* A wide table scrolls sideways on a narrow screen instead of running off it. */
+      .scroll { max-width: calc(100vw - 2rem); overflow-x: auto; }
       table { border-collapse: collapse; background: #fff; }
       th, td { padding: 0.4rem 0.8rem; border: 1px solid #d8d6cf; text-align: left; }
       .button, button {
