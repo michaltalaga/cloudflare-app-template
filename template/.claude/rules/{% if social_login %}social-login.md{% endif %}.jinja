@@ -19,14 +19,14 @@ A provider is offered once the Worker has its client ID and client secret. {{ ow
 
 Google and Facebook let only listed test users sign in until the app is published (Google: Audience > Publish app; Facebook: switched to Live), and both need a privacy policy page on the app's domain for that. Google shows a client secret only once, when it is made.
 
-The client ID goes in `wrangler.jsonc`'s `vars` (`GOOGLE_CLIENT_ID` and so on), like any setting. The client secret is a Worker secret (`GOOGLE_CLIENT_SECRET` and so on).
+The client ID and the client secret are both Worker secrets (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and so on), never in `wrangler.jsonc`: a public repository then holds neither. A Worker secret can't share its name with a var, so these names never go in `vars`.
 
 ## Secrets
 
 Secrets are the one Cloudflare setting not kept in files. Never write a secret's value in a file, a commit or a chat, and never ask for one.
 
 - `BETTER_AUTH_SECRET` signs sessions. Without it no provider is offered; changing it signs everyone out. Nobody needs to know it, so a session on the **{{ cloud_environment }}** cloud environment makes and sets it, once: random bytes piped straight into `PUT /accounts/{account_id}/workers/scripts/{worker}/secrets` (`{"name":"BETTER_AUTH_SECRET","type":"secret_text","text":…}`), never printed. `GET` on the same path lists the names already set.
-- `<PROVIDER>_CLIENT_SECRET` for each provider comes from the provider's site, so {{ owner_name }} adds it: in the Cloudflare dashboard (the Worker > Settings > Variables and Secrets, type Secret) or with `npx wrangler secret put <NAME>` in `{{ app_dir }}/`.
+- `<PROVIDER>_CLIENT_ID` and `<PROVIDER>_CLIENT_SECRET` for each provider come from the provider's site, so {{ owner_name }} adds them: in the Cloudflare dashboard (the Worker > Settings > Variables and Secrets, type Secret) or with `npx wrangler secret put <NAME>` in `{{ app_dir }}/`.
 
 ## Tests
 
@@ -38,5 +38,5 @@ Secrets are the one Cloudflare setting not kept in files. Never write a secret's
 `uvx copier update --answers-file .copier-answers.cloudflare.yml --data social_login=true` brings the template's files, but not the ones the project owns. Add those by hand, as a new project gets them (render one with the option to copy from):
 
 - `package.json`: the three dependencies, the `test:worker` script, and that script in `check`.
-- `wrangler.jsonc`: `compatibility_flags`, `main`, the assets' `binding` and `run_worker_first`, `durable_objects`, `migrations` and `vars`.
+- `wrangler.jsonc`: `compatibility_flags`, `main`, the assets' `binding` and `run_worker_first`, `durable_objects` and `migrations`.
 - `worker/main.ts` and `tests/e2e/signIn.spec.ts`. An app that already has a Worker merges the routes into its own.

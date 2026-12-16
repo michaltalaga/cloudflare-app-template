@@ -1,7 +1,7 @@
 import { filledSetting, type SignInProvider } from "./signInProvider.ts";
 
 /**
- * A provider Better Auth has built in. Its client ID is a var and its client secret a secret, named by the
+ * A provider Better Auth has built in. Its client ID and client secret are Worker secrets, named by the
  * prefix: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET for the prefix GOOGLE.
  */
 function builtInProvider(id: string, label: string, settingsPrefix: string): SignInProvider {
