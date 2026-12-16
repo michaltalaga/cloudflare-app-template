@@ -10,11 +10,21 @@
     "format": "dprint fmt && oxlint --fix",
     "typecheck": "tsc",
     "test:infra": "node --test \"tests/infra/*.test.ts\"",
+{%- if social_login %}
+    "test:worker": "node --test \"tests/worker/*.test.ts\"",
+{%- endif %}
     "e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test:infra && npm run e2e",
+    "check": "npm run lint && npm run typecheck && npm run test:infra{% if social_login %} && npm run test:worker{% endif %} && npm run e2e",
     "deploy": "wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts",
     "prepare": "cd .. && husky {{ app_dir }}/.husky"
   },
+{%- if social_login %}
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "kysely": "0.29.9",
+    "kysely-durable-objects": "0.3.0"
+  },
+{%- endif %}
   "devDependencies": {
     "@dprint/json": "0.28.3",
     "@dprint/markdown": "0.31.1",

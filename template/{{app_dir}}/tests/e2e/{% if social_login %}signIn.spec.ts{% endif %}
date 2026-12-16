@@ -1,0 +1,44 @@
+import type { Page } from "@playwright/test";
+import { TEST_PLAYER } from "./fakeSignInProvider.ts";
+import { expect, test } from "./fixtures.ts";
+
+test("a player signs in with a provider and signs out again", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page).toHaveScreenshot("signed-out.png");
+
+  await page.getByRole("link", { name: "Sign in with Test" }).click();
+  await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
+
+  await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
+  await expect(page).toHaveScreenshot("signed-in.png");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  await expect(page.getByRole("link", { name: "Sign in with Test" })).toBeVisible();
+  await expect(page.getByText(TEST_PLAYER.name)).toHaveCount(0);
+});
+
+test("signing in again keeps the same account", async ({ page }) => {
+  const firstId = await signInAndReadUserId(page);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const secondId = await signInAndReadUserId(page);
+
+  expect(secondId).toBe(firstId);
+});
+
+test("a provider that isn't set up can't be used", async ({ request }) => {
+  const response = await request.get("/account/sign-in/google", { maxRedirects: 0 });
+
+  expect(response.status()).toBeGreaterThanOrEqual(400);
+});
+
+/** Signs the test player in from the account page and returns their account's id, as the session gives it. */
+async function signInAndReadUserId(page: Page): Promise<string> {
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Sign in with Test" }).click();
+  await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
+  await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
+  const session = (await (await page.request.get("/api/auth/get-session")).json()) as { user: { id: string } };
+  return session.user.id;
+}

@@ -22,6 +22,9 @@
     <main>
       <h1>{{ project_name }}</h1>
       <p>{{ project_description or "Running on Cloudflare." }}</p>
+{%- if social_login %}
+      <p><a href="/account">Account</a></p>
+{%- endif %}
     </main>
   </body>
 </html>
