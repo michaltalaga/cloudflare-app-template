@@ -16,3 +16,4 @@ Lasting decisions and hard-won facts about this template repository, one line ea
 - Playwright's `maxDiffPixelRatio` hides real changes on a sparse page: a heading moved by 4rem stayed under 1%. Use a small `maxDiffPixels`.
 - Better Auth's Kysely adapter runs a transaction only when its `transaction` setting is on (and always for MySQL), and `kysely-durable-objects` throws on any; so it works with `type: "sqlite"` and that setting left out (checked in 1.7.30).
 - Better Auth's generic OAuth plugin takes a plain OAuth server's account id from the user info's `id`, not `sub` (`sub` only with OIDC discovery); a stand-in server that answers `sub` fails with "Unable to derive provider account identity".
+- A var in `wrangler.jsonc` replaces a Worker secret of the same name on deploy, and the secret's value is lost; removing the var later doesn't bring it back (seen 2026-12-16).
