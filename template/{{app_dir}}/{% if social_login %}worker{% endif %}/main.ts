@@ -3,11 +3,11 @@
 import { accountPage } from "./auth/accountPage.ts";
 import { ACCOUNT_PAGE_PATH, type AccountsNamespace, forwardToAccounts, isAccountsPath, readSignedInUser } from "./auth/accounts.ts";
 import { accountsObject } from "./auth/accountsObject.ts";
-import { discord, github, google, microsoft, testProvider } from "./auth/providers.ts";
+import { discord, facebook, github, google, microsoft, testProvider } from "./auth/providers.ts";
 import { offeredProviders, type WorkerSettings } from "./auth/signInProvider.ts";
 
 /** The ways to sign in, in the order of their buttons. Each is offered once the Worker has its settings. */
-const SIGN_IN_PROVIDERS = [google, microsoft, github, discord, testProvider];
+const SIGN_IN_PROVIDERS = [google, microsoft, github, discord, facebook, testProvider];
 
 /** Keeps every account and session. wrangler.jsonc binds it as ACCOUNTS. */
 export const AccountsObject = accountsObject(SIGN_IN_PROVIDERS);

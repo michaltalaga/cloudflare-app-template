@@ -1,6 +1,6 @@
 # Social login
 
-Users sign in with an account they already have: Google, Microsoft, GitHub or Discord. The app holds no passwords. This comes from cloudflare-app-template's `social_login` option, like `cloudflare.md`.
+Users sign in with an account they already have: Google, Microsoft, GitHub, Discord or Facebook. The app holds no passwords. This comes from cloudflare-app-template's `social_login` option, like `cloudflare.md`.
 
 - **How it works.** Better Auth, an open-source sign-in package, runs in one Durable Object, `AccountsObject`, and keeps every account and session in that object's own SQLite database (through Kysely and `kysely-durable-objects`; no D1). The Worker hands it `/api/auth/*` (Better Auth's own routes, the providers' callbacks among them) and `/account/sign-in/<provider>` and `/account/sign-out`, and shows the account page at `/account`.
 - **Whose code.** `{{ app_dir }}/worker/auth/` is the template's: improve it there. `worker/main.ts` is the project's: it chooses the providers and routes the Worker's requests, and the app's own routes go there.
@@ -9,12 +9,15 @@ Users sign in with an account they already have: Google, Microsoft, GitHub or Di
 
 ## Turning on a provider
 
-A provider is offered once the Worker has its client ID and client secret. {{ owner_name }} registers the app with each provider once, with this redirect address: `https://{{ custom_domain if custom_domain else "<the app's domain>" }}/api/auth/callback/<provider>`, where `<provider>` is `google`, `microsoft`, `github` or `discord`.
+A provider is offered once the Worker has its client ID and client secret. {{ owner_name }} registers the app with each provider once, with this redirect address: `https://{{ custom_domain if custom_domain else "<the app's domain>" }}/api/auth/callback/<provider>`, where `<provider>` is `google`, `microsoft`, `github`, `discord` or `facebook`.
 
 - **Google:** Google Cloud Console > Google Auth Platform > Clients > Create client, type Web application.
 - **Microsoft:** Microsoft Entra admin center > App registrations > New registration, for accounts in any organization and personal Microsoft accounts, redirect type Web; the secret is under Certificates & secrets. It expires (two years at most), so note the date.
 - **GitHub:** Settings > Developer settings > OAuth Apps > New OAuth App.
 - **Discord:** Developer Portal > Applications > New Application > OAuth2.
+- **Facebook:** Meta for Developers > My Apps > Create App, use case Facebook Login, with the email permission; the redirect address goes in Facebook Login's settings, the App ID and App secret are under App settings > Basic.
+
+Google and Facebook let only listed test users sign in until the app is published (Google: Audience > Publish app; Facebook: switched to Live), and both need a privacy policy page on the app's domain for that. Google shows a client secret only once, when it is made.
 
 The client ID goes in `wrangler.jsonc`'s `vars` (`GOOGLE_CLIENT_ID` and so on), like any setting. The client secret is a Worker secret (`GOOGLE_CLIENT_SECRET` and so on).
 

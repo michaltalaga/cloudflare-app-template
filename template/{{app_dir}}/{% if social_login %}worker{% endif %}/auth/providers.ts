@@ -21,6 +21,7 @@ export const google = builtInProvider("google", "Google", "GOOGLE");
 export const microsoft = builtInProvider("microsoft", "Microsoft", "MICROSOFT");
 export const github = builtInProvider("github", "GitHub", "GITHUB");
 export const discord = builtInProvider("discord", "Discord", "DISCORD");
+export const facebook = builtInProvider("facebook", "Facebook", "FACEBOOK");
 
 /** Hosts of an app running on the machine itself, as in the browser tests. */
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
