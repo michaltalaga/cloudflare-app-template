@@ -12,7 +12,8 @@ const CLIENT_ADDRESS_HEADER = "cf-connecting-ip";
 /**
  * Better Auth's settings for the app at one origin, with its accounts in the given database. Better Auth
  * runs no transactions here: the Durable Object's database can't run Kysely's, and the object handles one
- * request at a time anyway. Accounts have roles, and an admin may list and manage the others.
+ * request at a time anyway. Accounts have roles, and an admin may list and manage the others. A user may
+ * delete their own account; when that leaves no admin, the oldest account becomes it.
  */
 export function authOptions(db: Kysely<object>, secret: string, origin: string, offered: readonly OfferedProvider[]): BetterAuthOptions {
   const socialProviders = Object.fromEntries(offered.flatMap(({ provider, setup }) => setup.kind === "built-in" ? [[provider.id, { clientId: setup.clientId, clientSecret: setup.clientSecret }]] : []));
@@ -23,6 +24,7 @@ export function authOptions(db: Kysely<object>, secret: string, origin: string, 
     secret,
     database: { db, type: "sqlite" },
     socialProviders,
+    user: { deleteUser: { enabled: true, afterDelete: () => keepAnAdmin(db) } },
     plugins: [admin({ adminRoles: [ADMIN_ROLE] }), ...(oauthServers.length > 0 ? [genericOAuth({ config: oauthServers })] : [])],
     databaseHooks: { user: { create: { after: () => keepAnAdmin(db) } } },
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] } },

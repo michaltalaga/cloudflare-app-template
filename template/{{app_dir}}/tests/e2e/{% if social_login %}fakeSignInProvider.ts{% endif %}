@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 export const TEST_PLAYER = { id: "test-player", name: "Test Player", email: "test-player@example.com", email_verified: true };
 /** Another player, signed in only after the first, for what an account that isn't admin sees. */
 export const SECOND_PLAYER = { id: "second-player", name: "Second Player", email: "second-player@example.com", email_verified: true };
-const PLAYERS = [TEST_PLAYER, SECOND_PLAYER];
+/** A player who deletes their account, signed in only after the first, so never the admin. */
+export const LEAVING_PLAYER = { id: "leaving-player", name: "Leaving Player", email: "leaving-player@example.com", email_verified: true };
+const PLAYERS = [TEST_PLAYER, SECOND_PLAYER, LEAVING_PLAYER];
 const TOKEN_LIFETIME_SECONDS = 3600;
 
 /** The authorization code and the access token name the player they were handed out for. */

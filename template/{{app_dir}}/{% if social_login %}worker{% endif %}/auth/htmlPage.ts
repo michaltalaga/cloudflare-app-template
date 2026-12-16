@@ -29,6 +29,10 @@ function pageHtml(title: string, body: string): string {
       .scroll { max-width: calc(100vw - 2rem); overflow-x: auto; }
       table { border-collapse: collapse; background: #fff; }
       th, td { padding: 0.4rem 0.8rem; border: 1px solid #d8d6cf; text-align: left; }
+      /* Deleting an account is folded away, with its warning, until asked for. */
+      details { max-width: 20rem; text-align: center; }
+      summary { cursor: pointer; }
+      details button { margin: 0 auto; }
       .button, button {
         display: block;
         min-width: 14rem;

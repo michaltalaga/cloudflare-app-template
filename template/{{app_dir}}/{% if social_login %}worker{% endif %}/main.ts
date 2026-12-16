@@ -2,7 +2,7 @@
 // file is the project's: template updates leave it alone (worker/auth/ is the template's).
 import { accountListPage, accountListRefused } from "./auth/accountListPage.ts";
 import { accountPage } from "./auth/accountPage.ts";
-import { ACCOUNT_LIST_PATH, ACCOUNT_PAGE_PATH, type AccountsNamespace, forwardToAccounts, isAccountsPath, listAccounts, readSignedInUser } from "./auth/accounts.ts";
+import { ACCOUNT_LIST_PATH, ACCOUNT_PAGE_PATH, accountNoticeOf, type AccountsNamespace, forwardToAccounts, isAccountsPath, listAccounts, readSignedInUser } from "./auth/accounts.ts";
 import { accountsObject } from "./auth/accountsObject.ts";
 import { discord, facebook, github, google, microsoft, testProvider } from "./auth/providers.ts";
 import { offeredProviders, type WorkerSettings } from "./auth/signInProvider.ts";
@@ -25,7 +25,7 @@ export default {
       return accountPage({
         user: await readSignedInUser(request, env.ACCOUNTS),
         providers: offeredProviders(SIGN_IN_PROVIDERS, env, url.origin).map(({ provider }) => provider),
-        signInFailed: url.searchParams.has("error"),
+        notice: accountNoticeOf(url.searchParams),
       });
     }
     if (url.pathname === ACCOUNT_LIST_PATH) {

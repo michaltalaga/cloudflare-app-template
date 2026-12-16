@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { Kysely } from "kysely";
 import { DurableObjectSqliteDialect, type SqlStorage } from "kysely-durable-objects";
-import { ACCOUNT_PAGE_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from "./accounts.ts";
+import { ACCOUNT_PAGE_PATH, accountPageTelling, DELETE_ACCOUNT_PATH, SIGN_IN_PATH, SIGN_OUT_PATH } from "./accounts.ts";
 import { authOptions } from "./authOptions.ts";
 import { keepAnAdmin } from "./roles.ts";
 import { offeredProviders, signInSecret, type SignInProvider, type WorkerSettings } from "./signInProvider.ts";
@@ -22,7 +22,8 @@ const SCHEMA_SECRET = "tables-only-signs-nothing-0000000000";
 
 /**
  * The Durable Object class that keeps every account and session, in its own SQLite database. Better Auth
- * answers in it: signing in with the given providers, the callbacks from them, sessions, signing out.
+ * answers in it: signing in with the given providers, the callbacks from them, sessions, signing out,
+ * deleting an account.
  */
 export function accountsObject(providers: readonly SignInProvider[]) {
   return class AccountsObject {
@@ -43,6 +44,7 @@ export function accountsObject(providers: readonly SignInProvider[]) {
       if (auth === null) return new Response("Sign-in isn't set up: the Worker has no BETTER_AUTH_SECRET.", { status: 503 });
       if (url.pathname.startsWith(SIGN_IN_PATH) && request.method === "GET") return signIn(auth, request, url.pathname.slice(SIGN_IN_PATH.length));
       if (url.pathname === SIGN_OUT_PATH && request.method === "POST") return signOut(auth, request);
+      if (url.pathname === DELETE_ACCOUNT_PATH && request.method === "POST") return deleteAccount(auth, request);
       return auth.handler(request);
     }
 
@@ -80,9 +82,27 @@ async function signIn(auth: Auth, request: Request, providerId: string): Promise
 
 /** Signs the user out, from a form on the app's own page only, and shows the account page. */
 async function signOut(auth: Auth, request: Request): Promise<Response> {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return new Response("Sign out from the app's own page.", { status: 403 });
+  if (!fromOwnPage(request)) return new Response("Sign out from the app's own page.", { status: 403 });
   const signedOut = await auth.api.signOut({ headers: request.headers, asResponse: true });
   return redirect(ACCOUNT_PAGE_PATH, signedOut.headers);
+}
+
+/**
+ * Deletes the signed-in user's account and its sessions, from a form on the app's own page only. Better Auth
+ * deletes only from a session signed in lately; from an older one, the user is signed out and asked to sign
+ * in again first.
+ */
+async function deleteAccount(auth: Auth, request: Request): Promise<Response> {
+  if (!fromOwnPage(request)) return new Response("Delete your account from the app's own page.", { status: 403 });
+  const deleted = await auth.api.deleteUser({ body: {}, headers: request.headers, asResponse: true });
+  if (deleted.ok) return redirect(accountPageTelling("deleted"), deleted.headers);
+  const signedOut = await auth.api.signOut({ headers: request.headers, asResponse: true });
+  return redirect(accountPageTelling("signInToDelete"), signedOut.headers);
+}
+
+/** Whether a form was posted from the app's own page, not from another site. */
+function fromOwnPage(request: Request): boolean {
+  return request.headers.get("origin") === new URL(request.url).origin;
 }
 
 /** A redirect that keeps the cookies Better Auth set. */

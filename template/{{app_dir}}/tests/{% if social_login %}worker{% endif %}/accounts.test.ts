@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { type AccountsNamespace, isAccountsPath, isAdmin, listAccounts, readSignedInUser } from "../../worker/auth/accounts.ts";
+import { accountNoticeOf, accountPageTelling, type AccountNotice, type AccountsNamespace, isAccountsPath, isAdmin, listAccounts, readSignedInUser } from "../../worker/auth/accounts.ts";
 
 const APP = "https://app.example.com";
 const USER = { id: "user-1", name: "Ada", email: "ada@example.com" };
@@ -25,6 +25,7 @@ describe("accounts paths", () => {
     ["/api/auth/get-session", true],
     ["/account/sign-in/google", true],
     ["/account/sign-out", true],
+    ["/account/delete", true],
     ["/account", false],
     ["/", false],
     ["/api/authors", false],
@@ -34,6 +35,25 @@ describe("accounts paths", () => {
       assert.equal(isAccountsPath(path), expected);
     });
   }
+});
+
+describe("account page notices", () => {
+  for (const notice of ["signInFailed", "deleted", "signInToDelete"] as const satisfies readonly AccountNotice[]) {
+    test(`the account page's address tells it ${notice}`, () => {
+      const address = new URL(accountPageTelling(notice), APP);
+
+      assert.equal(address.pathname, "/account");
+      assert.equal(accountNoticeOf(address.searchParams), notice);
+    });
+  }
+
+  test("a failed sign-in is read from Better Auth's own error address", () => {
+    assert.equal(accountNoticeOf(new URLSearchParams("error=access_denied")), "signInFailed");
+  });
+
+  test("a plain account page address tells nothing", () => {
+    assert.equal(accountNoticeOf(new URLSearchParams()), null);
+  });
 });
 
 describe("signed-in user", () => {

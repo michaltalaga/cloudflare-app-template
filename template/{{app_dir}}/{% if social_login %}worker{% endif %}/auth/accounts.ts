@@ -11,6 +11,13 @@ export const SIGN_IN_PATH = "/account/sign-in/";
 export const SIGN_OUT_PATH = "/account/sign-out";
 /** Every account, for an admin. */
 export const ACCOUNT_LIST_PATH = "/account/all";
+/** A form posted here deletes the signed-in user's account. */
+export const DELETE_ACCOUNT_PATH = "/account/delete";
+
+/** What the account page's address says just happened, as the name in its query: Better Auth's own for a failed sign-in. */
+const ACCOUNT_NOTICES = { signInFailed: "error", deleted: "deleted", signInToDelete: "sign-in-to-delete" } as const;
+/** What just happened that the account page tells the user: a sign-in failed, their account was deleted, or deleting it needs a fresh sign-in. */
+export type AccountNotice = keyof typeof ACCOUNT_NOTICES;
 
 /** The role that may see and manage every account. The first account to sign in gets it (roles.ts). */
 export const ADMIN_ROLE = "admin";
@@ -53,7 +60,17 @@ export function isAdmin(user: SignedInUser | null): boolean {
 
 /** Whether the accounts Durable Object answers this path. */
 export function isAccountsPath(pathname: string): boolean {
-  return pathname.startsWith(`${AUTH_PATH}/`) || pathname.startsWith(SIGN_IN_PATH) || pathname === SIGN_OUT_PATH;
+  return pathname.startsWith(`${AUTH_PATH}/`) || pathname.startsWith(SIGN_IN_PATH) || pathname === SIGN_OUT_PATH || pathname === DELETE_ACCOUNT_PATH;
+}
+
+/** The account page's address, telling the user what just happened. */
+export function accountPageTelling(notice: AccountNotice): string {
+  return `${ACCOUNT_PAGE_PATH}?${ACCOUNT_NOTICES[notice]}`;
+}
+
+/** What the account page's address says just happened, or null. */
+export function accountNoticeOf(query: URLSearchParams): AccountNotice | null {
+  return (Object.keys(ACCOUNT_NOTICES) as AccountNotice[]).find((notice) => query.has(ACCOUNT_NOTICES[notice])) ?? null;
 }
 
 /** Hands a request to the accounts Durable Object. */

@@ -1,21 +1,11 @@
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
 import { getMigrations } from "better-auth/db/migration";
 import { Kysely, sql } from "kysely";
-import { DurableObjectSqliteDialect, type SqlStorage } from "kysely-durable-objects";
+import { DurableObjectSqliteDialect } from "kysely-durable-objects";
 import { authOptions } from "../../worker/auth/authOptions.ts";
 import { keepAnAdmin } from "../../worker/auth/roles.ts";
-
-/** A Durable Object's SQL storage, played by Node's own SQLite in memory: the part the dialect uses. */
-function memorySqlStorage(): SqlStorage {
-  const database = new DatabaseSync(":memory:");
-  const exec = (query: string, ...params: unknown[]) => {
-    const rows = database.prepare(query).all(...(params as never[])) as Record<string, unknown>[];
-    return { toArray: () => rows, one: () => rows[0], [Symbol.iterator]: () => rows[Symbol.iterator]() };
-  };
-  return { exec } as unknown as SqlStorage;
-}
+import { memorySqlStorage } from "./memorySqlStorage.ts";
 
 /** Better Auth's tables, made as the accounts object makes them, with the given accounts in them. */
 async function accountsDatabase(accounts: readonly { id: string; createdAt: string; role?: string | null }[]): Promise<Kysely<object>> {

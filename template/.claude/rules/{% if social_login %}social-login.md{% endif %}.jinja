@@ -2,10 +2,11 @@
 
 Users sign in with an account they already have: Google, Microsoft, GitHub, Discord or Facebook. The app holds no passwords. This comes from cloudflare-app-template's `social_login` option, like `cloudflare.md`.
 
-- **How it works.** Better Auth, an open-source sign-in package, runs in one Durable Object, `AccountsObject`, and keeps every account and session in that object's own SQLite database (through Kysely and `kysely-durable-objects`; no D1). The Worker hands it `/api/auth/*` (Better Auth's own routes, the providers' callbacks among them) and `/account/sign-in/<provider>` and `/account/sign-out`, and shows the account page at `/account`.
+- **How it works.** Better Auth, an open-source sign-in package, runs in one Durable Object, `AccountsObject`, and keeps every account and session in that object's own SQLite database (through Kysely and `kysely-durable-objects`; no D1). The Worker hands it `/api/auth/*` (Better Auth's own routes, the providers' callbacks among them) and `/account/sign-in/<provider>`, `/account/sign-out` and `/account/delete`, and shows the account page at `/account`.
 - **Whose code.** `{{ app_dir }}/worker/auth/` is the template's: improve it there. `worker/main.ts` is the project's: it chooses the providers and routes the Worker's requests, and the app's own routes go there.
 - **Who is signed in.** App code calls `readSignedInUser(request, env.ACCOUNTS)`. The user's `id` names their data.
 - **Roles.** Better Auth's admin plugin gives each account a role. The first account to sign in becomes admin, and whenever no account is admin the oldest one becomes it, so the app always has one. An admin sees every account at `/account/all` and may use Better Auth's admin routes (`/api/auth/admin/*`); app code checks `isAdmin(user)`.
+- **Deleting an account.** A signed-in user deletes their own account from the account page; Better Auth asks for a sign-in within the last day first. Data the app keeps under a user's `id` must go with their account.
 - **Durable Object transactions.** The object's database can't run Kysely's transactions, so Better Auth runs without them (`type: "sqlite"` and no `transaction` setting). Keep it that way; the object handles one request at a time.
 
 ## Turning on a provider
@@ -18,7 +19,7 @@ A provider is offered once the Worker has its client ID and client secret. {{ ow
 - **Discord:** Developer Portal > Applications > New Application > OAuth2.
 - **Facebook:** Meta for Developers > My Apps > Create App, use case Facebook Login, with the email permission; the redirect address goes in Facebook Login's settings, the App ID and App secret are under App settings > Basic.
 
-Google and Facebook let only listed test users sign in until the app is published (Google: Audience > Publish app; Facebook: switched to Live), and both need a privacy policy page on the app's domain for that. Google shows a client secret only once, when it is made.
+Google and Facebook let only listed test users sign in until the app is published (Google: Audience > Publish app; Facebook: switched to Live), and both need a privacy policy page on the app's domain for that, which the app writes itself (what it keeps, and how to delete it: the account page's Delete my account). Facebook also asks where its users learn to delete their data: link that part of the page. Google shows a client secret only once, when it is made.
 
 The client ID and the client secret are both Worker secrets (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and so on), never in `wrangler.jsonc`: a public repository then holds neither. A Worker secret can't share its name with a var, so these names never go in `vars`.
 
