@@ -20,10 +20,10 @@ The client ID goes in `wrangler.jsonc`'s `vars` (`GOOGLE_CLIENT_ID` and so on), 
 
 ## Secrets
 
-Secrets are the one Cloudflare setting not kept in files. {{ owner_name }} adds each one in the Cloudflare dashboard (the Worker > Settings > Variables and Secrets, type Secret) or with `npx wrangler secret put <NAME>` in `{{ app_dir }}/`. Never write a secret's value in a file, a commit or a chat, and never ask for one.
+Secrets are the one Cloudflare setting not kept in files. Never write a secret's value in a file, a commit or a chat, and never ask for one.
 
-- `BETTER_AUTH_SECRET` signs sessions: at least 32 random characters, such as a password manager makes. Without it no provider is offered. Changing it signs everyone out.
-- `<PROVIDER>_CLIENT_SECRET` for each provider.
+- `BETTER_AUTH_SECRET` signs sessions. Without it no provider is offered; changing it signs everyone out. Nobody needs to know it, so a session on the **{{ cloud_environment }}** cloud environment makes and sets it, once: random bytes piped straight into `PUT /accounts/{account_id}/workers/scripts/{worker}/secrets` (`{"name":"BETTER_AUTH_SECRET","type":"secret_text","text":…}`), never printed. `GET` on the same path lists the names already set.
+- `<PROVIDER>_CLIENT_SECRET` for each provider comes from the provider's site, so {{ owner_name }} adds it: in the Cloudflare dashboard (the Worker > Settings > Variables and Secrets, type Secret) or with `npx wrangler secret put <NAME>` in `{{ app_dir }}/`.
 
 ## Tests
 
