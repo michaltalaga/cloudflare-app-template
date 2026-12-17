@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   type Branches,
+  changedLive,
   type Fetch,
   GitHubApiError,
   gitHubBranches,
@@ -144,6 +145,14 @@ describe("moveLive", () => {
 
     await assert.rejects(moveLive(branches, TESTED), LiveBusyError);
     assert.deepEqual(branches.changes, []);
+  });
+});
+
+describe("changedLive", () => {
+  test("is true only when live was created or moved forward", () => {
+    const changing = Object.values(Moved).filter(changedLive);
+
+    assert.deepEqual(changing.toSorted(), [Moved.created, Moved.forward].toSorted());
   });
 });
 

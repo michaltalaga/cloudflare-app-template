@@ -7,6 +7,10 @@ inputs:
   token:
     description: A token that may push to the repository
     default: ${{ github.token }}
+outputs:
+  changed:
+    description: '"true" when live was created or moved forward, "false" when it already held the commit'
+    value: ${{ steps.move.outputs.changed }}
 runs:
   using: composite
   steps:
@@ -15,6 +19,7 @@ runs:
       with:
         node-version: current
     - name: Move live to the tested commit
+      id: move
       shell: bash
       env:
         COMMIT: ${{ inputs.commit }}

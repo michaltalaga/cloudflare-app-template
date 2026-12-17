@@ -18,6 +18,11 @@ export const Moved = {
 } as const;
 export type Moved = (typeof Moved)[keyof typeof Moved];
 
+/** Whether live now points somewhere new, which those who follow a deploy are told of. */
+export function changedLive(moved: Moved): boolean {
+  return moved === Moved.created || moved === Moved.forward;
+}
+
 /** live holds commits that the tested commit doesn't, so moving it would drop them. */
 export class LiveDivergedError extends Error {}
 
@@ -159,9 +164,11 @@ async function main(env: NodeJS.ProcessEnv): Promise<void> {
     token: required(env, "GH_TOKEN"),
   });
   try {
-    const report = REPORTS[await moveLive(branches, commit)](commit);
+    const moved = await moveLive(branches, commit);
+    const report = REPORTS[moved](commit);
     console.log(report);
     if (env["GITHUB_STEP_SUMMARY"]) appendFileSync(env["GITHUB_STEP_SUMMARY"], `${report}\n`);
+    if (env["GITHUB_OUTPUT"]) appendFileSync(env["GITHUB_OUTPUT"], `changed=${changedLive(moved)}\n`);
   } catch (error) {
     if (!(error instanceof LiveDivergedError || error instanceof LiveBusyError)) throw error;
     console.log(`::error::${error.message}`);
