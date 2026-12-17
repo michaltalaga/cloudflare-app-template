@@ -1,8 +1,8 @@
 # Copier template layered on top of project-template: deploy to Cloudflare Workers and test in a browser.
 # Add to a project made from project-template (in the project, reusing its answers):
 #   uvx copier copy --data-file .copier-answers.yml gh:michaltalaga/cloudflare-app-template .
-# Pull in changes:
-#   uvx copier update --answers-file .copier-answers.cloudflare.yml
+# Pull in changes, with project-template's and every other layer's (in the project):
+#   node scripts/update-templates.ts
 _min_copier_version: "9.5"
 _subdirectory: template
 _answers_file: .copier-answers.cloudflare.yml

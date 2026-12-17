@@ -1,6 +1,6 @@
 # Cloudflare: deploy and browser tests
 
-The app runs on Cloudflare Workers. These rules, the deploy setup and the browser test setup come from the Copier template `michaltalaga/cloudflare-app-template` (answers in `.copier-answers.cloudflare.yml`). A generic improvement belongs there: change it in the template, then pull it in with `uvx copier update --answers-file .copier-answers.cloudflare.yml`.
+The app runs on Cloudflare Workers. These rules, the deploy setup and the browser test setup come from the Copier template `michaltalaga/cloudflare-app-template` (answers in `.copier-answers.cloudflare.yml`). A generic improvement belongs there: change it in the template, then pull it in with `node scripts/update-templates.ts`, which updates every template this project is made from.
 
 ## How a change reaches users
 

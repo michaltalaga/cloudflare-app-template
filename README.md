@@ -8,7 +8,7 @@ What a web app on Cloudflare Workers needs to deploy safely and to be tested in 
 uvx copier copy gh:michaltalaga/project-template my-app        # the base comes first
 cd my-app
 uvx copier copy --data-file .copier-answers.yml gh:michaltalaga/cloudflare-app-template .
-uvx copier update --answers-file .copier-answers.cloudflare.yml   # later: pull in this template's changes
+node scripts/update-templates.ts                                  # later: pull in this and every other template's changes
 ```
 
 `--data-file` reuses project-template's answers. Copier then asks for the Worker's name, the Cloudflare account, an optional domain, the build token, the Claude cloud environment and the GitHub repository, and keeps the answers in `.copier-answers.cloudflare.yml`. When it asks to replace the app's `package.json`, say yes: the new one keeps everything project-template put in it.
@@ -31,7 +31,7 @@ uvx copier update --answers-file .copier-answers.cloudflare.yml   # later: pull 
 ## How changes reach projects
 
 - **Moving `live`.** A project's workflow only calls the shared workflow and action in `.github/` here, at `@main`, so a change reaches every project at once and must keep working with the callers projects already have.
-- **Everything else** is copied into the project and merged by `uvx copier update --answers-file .copier-answers.cloudflare.yml`. The app's `package.json`, `wrangler.jsonc`, starter page and starter test belong to the project after the first copy, and updates leave them alone.
+- **Everything else** is copied into the project and merged by `node scripts/update-templates.ts`, project-template's script, which updates every template the project is made from and finds this one by its answers file. The app's `package.json`, `wrangler.jsonc`, starter page and starter test belong to the project after the first copy, and updates leave them alone.
 
 ## Test
 
