@@ -1,13 +1,11 @@
-# When CI passes on main, moves the branch live forward to the tested commit, through
-# cloudflare-app-template's shared workflow. Cloudflare deploys live, so only tested
-# commits reach users. Nothing else moves live.
+# When CI announces that main passed (main-passed), moves the branch live forward to the tested commit, through
+# cloudflare-app-template's shared workflow, which then announces live-moved for any workflow that follows a deploy.
+# Cloudflare deploys live, so only tested commits reach users. Nothing else moves live.
 name: Move live
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
+  repository_dispatch:
+    types: [main-passed]
 
 permissions:
   contents: read

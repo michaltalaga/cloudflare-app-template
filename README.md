@@ -15,7 +15,7 @@ uvx copier update --answers-file .copier-answers.cloudflare.yml   # later: pull 
 
 ## What a project gets
 
-- **Deploys from the branch `live`.** When CI passes on `main`, the workflow "Move live" moves `live` forward to the tested commit, and Cloudflare Workers Builds deploys it. Untested code never deploys, and a change to docs, workflows or tests alone doesn't deploy.
+- **Deploys from the branch `live`.** When CI announces that `main` passed (project-template's events), the workflow "Move live" moves `live` forward to the tested commit and announces `live-moved`, and Cloudflare Workers Builds deploys it. Untested code never deploys, and a change to docs, workflows or tests alone doesn't deploy.
 - **Cloudflare settings as code** in the app's folder: `wrangler.jsonc`, and `wrangler.builds.jsonc` for what wrangler can't hold (the build trigger and its watch paths). `npm run deploy` applies both.
 - **Browser tests**: Playwright against the app as `wrangler dev` serves it, with screenshot comparisons, plus a starter page and test.
 - **Rules for Claude** in `.claude/rules/cloudflare.md`.

@@ -1,10 +1,11 @@
-# Shared: moves a project's branch live forward to a commit of main that passed CI.
-# Cloudflare Workers Builds deploys live, so only tested commits reach users.
-# The project's caller runs this on workflow_run, each time its workflow "CI" completes.
+# Shared: moves a project's branch live forward to a commit of main that passed CI, then announces it
+# (live-moved) for any workflow that follows a deploy. Cloudflare Workers Builds deploys live, so only tested
+# commits reach users. The project's caller listens for CI's announcement main-passed (repository_dispatch),
+# whose commit is the one tested. A caller that still listens for CI with workflow_run works too.
 #
-# Security: workflow_run has a write token, so this acts only on successful CI runs
-# of main that a push or a person started in the project's own repository. A pull
-# request's run, or a fork's, never moves live.
+# Security: this has a write token, so it acts only on CI's announcement, which only those who may push to the
+# repository can send, or on a successful CI run of main that a push or a person started in the project's own
+# repository. A pull request's run, or a fork's, never moves live.
 name: Move live
 
 on:
@@ -17,15 +18,30 @@ jobs:
   live:
     name: Move live
     if: >-
+      (github.event_name == 'repository_dispatch' && github.event.action == 'main-passed') ||
+      (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - uses: michaltalaga/cloudflare-app-template/.github/actions/move-live@main
+      - name: Which commit passed
+        id: tested
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.event.client_payload.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The event names no commit."; exit 1; }
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+      - id: move
+        uses: michaltalaga/cloudflare-app-template/.github/actions/move-live@main
         with:
-          commit: ${{ github.event.workflow_run.head_sha }}
+          commit: ${{ steps.tested.outputs.commit }}
+      - if: steps.move.outputs.changed == 'true'
+        uses: michaltalaga/project-template/.github/actions/announce@main
+        with:
+          event: live-moved
+          commit: ${{ steps.tested.outputs.commit }}
