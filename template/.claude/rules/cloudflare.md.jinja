@@ -4,7 +4,7 @@ The app runs on Cloudflare Workers. These rules, the deploy setup and the browse
 
 ## How a change reaches users
 
-Every push to `main` runs CI, except one that changes only Markdown outside the app. When CI passes, it announces it (`main-passed`), and the workflow "Move live" moves the branch `live` forward to the tested commit: never back, never by force. It then announces `live-moved`, which any workflow that should follow a deploy listens for. Cloudflare Workers Builds deploys `live`, but only when the move changes a file its build watch paths cover. So untested code never deploys. Never push to `live` by hand.
+Every push to `main` runs CI, except one that changes only Markdown outside the app. A newer push cancels the CI run of an older one, so while pushes come faster than CI runs, users get them once they pause. When CI passes, it announces it (`main-passed`), and the workflow "Move live" moves the branch `live` forward to the tested commit: never back, never by force. It then announces `live-moved`, which any workflow that should follow a deploy listens for. Cloudflare Workers Builds deploys `live`, but only when the move changes a file its build watch paths cover. So untested code never deploys. Never push to `live` by hand.
 
 ## Settings as code
 

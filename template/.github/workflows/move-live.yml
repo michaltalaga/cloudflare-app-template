@@ -1,11 +1,17 @@
 # When CI announces that main passed (main-passed), moves the branch live forward to the tested commit, through
 # cloudflare-app-template's shared workflow, which then announces live-moved for any workflow that follows a deploy.
 # Cloudflare deploys live, so only tested commits reach users. Nothing else moves live.
+# One move at a time: of those that wait, only the newest stays. A move under way isn't cut off, though: it takes seconds,
+# and cut off between moving live and announcing it, it would leave those who follow a deploy untold.
 name: Move live
 
 on:
   repository_dispatch:
     types: [main-passed]
+
+concurrency:
+  group: move-live
+  cancel-in-progress: false
 
 permissions:
   contents: read
