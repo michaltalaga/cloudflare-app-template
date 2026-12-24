@@ -13,6 +13,7 @@ Lasting decisions and hard-won facts about this template repository, one line ea
 
 ## Learned
 
+- Screenshots made in a cloud session failed in CI because of font hinting, not the browser's version (measured 2026-12-24): CI's machines hint fonts, which rounds each letter of a web font to whole pixels, so words came out up to 9 pixels wider or narrower; a cloud session's fonts are set not to. Chromium's `--font-render-hinting=none` gives the same widths on both. What still differs is the shade at some letters' edges.
 - Copier's `_copier_operation` works in `_exclude` (matched against the rendered path) but not in `_skip_if_exists`, and Copier recreates a `_skip_if_exists` file the project deleted. So files the project owns after the first copy are excluded on update.
 - Playwright's `maxDiffPixelRatio` hides real changes on a sparse page: a heading moved by 4rem stayed under 1%. Use a small `maxDiffPixels`.
 - Better Auth's Kysely adapter runs a transaction only when its `transaction` setting is on (and always for MySQL), and `kysely-durable-objects` throws on any; so it works with `type: "sqlite"` and that setting left out (checked in 1.7.30).
