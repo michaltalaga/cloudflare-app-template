@@ -2,8 +2,8 @@
 # Renders a project from project-template, layers this template on top with project-template's answers,
 # and checks the result: of project-template's files only the app's package.json changes, and it keeps
 # everything project-template put in it; there is no JavaScript file; the workflows are valid and call
-# the shared one correctly; the hook tests and `npm run check` pass (lint, types, infra tests, browser
-# tests with a screenshot); a visible change fails the screenshot; and an update of this template leaves
+# the shared ones correctly; the hook tests and `npm run check` pass (lint, types, infra tests, browser
+# tests with a screenshot); a release is made only of a deployed change; a visible change fails the screenshot; and an update of this template leaves
 # the files the project owns alone. SOCIAL_LOGIN=true renders the project with that option on.
 # Needs node, npm, git and uv. Set PROJECT_TEMPLATE to use a local project-template. In a Claude cloud
 # session, set CHROMIUM_PATH (see template/.claude/rules/cloudflare.md.jinja); otherwise Playwright's
@@ -72,13 +72,15 @@ commit_all "$PROJECT" "cloudflare-app-template"
 js=$(git -C "$PROJECT" ls-files '*.js' '*.mjs' '*.cjs'; git -C "$TEMPLATE" ls-files '*.js' '*.mjs' '*.cjs' '*.js.jinja' '*.mjs.jinja')
 [ -z "$js" ] || { printf 'JavaScript files, where everything is TypeScript:\n%s\n' "$js"; exit 1; }
 
-step "Lint the workflows, with the shared one wired in locally"
+step "Lint the workflows, with the shared ones wired in locally"
 LINT="$WORK/lint/.github/workflows"
 mkdir -p "$LINT"
 cp "$ROOT"/.github/workflows/*.yml "$LINT/"
-cp "$ROOT"/.github/workflows/move-live.yml "$LINT/shared-move-live.yml"
-cp "$PROJECT"/.github/workflows/move-live.yml "$LINT/project-move-live.yml"
-sed -i 's#michaltalaga/cloudflare-app-template/\.github/workflows/\([a-z-]*\.yml\)@main#./.github/workflows/shared-\1#' "$LINT"/project-move-live.yml
+for workflow in move-live release; do
+  cp "$ROOT/.github/workflows/$workflow.yml" "$LINT/shared-$workflow.yml"
+  cp "$PROJECT/.github/workflows/$workflow.yml" "$LINT/project-$workflow.yml"
+done
+sed -i 's#michaltalaga/cloudflare-app-template/\.github/workflows/\([a-z-]*\.yml\)@main#./.github/workflows/shared-\1#' "$LINT"/project-*.yml
 git -C "$WORK/lint" init --quiet
 (cd "$WORK/lint" && uvx --from actionlint-py actionlint)
 
@@ -88,6 +90,19 @@ if [ -z "${CHROMIUM_PATH:-}" ]; then (cd "$APP" && npx playwright install --with
 
 step "Hook tests"
 (cd "$PROJECT" && node --test ".claude/hooks/*.test.ts")
+
+step "A release of the project: its first, then none while nothing deployed changed, then the next"
+expect_tag() { local tag; tag=$(node "$APP/infra/release/main.ts" tag); [ "$tag" = "$1" ] || { echo "The release is '$tag', not '$1'."; exit 1; }; }
+expect_tag v0.1.0
+node "$APP/infra/release/main.ts" notes
+git -C "$PROJECT" tag v0.1.0
+git -C "$PROJECT" commit --quiet --no-verify --allow-empty -m "Nothing deployed"
+expect_tag ""
+printf '\n' >> "$APP/public/index.html"
+git -C "$PROJECT" commit --quiet --no-verify --all -m "A deployed change"
+expect_tag v0.1.1
+git -C "$PROJECT" tag --delete v0.1.0 > /dev/null
+git -C "$PROJECT" reset --quiet --hard HEAD~2
 
 step "Write the screenshot baselines, as a first run outside CI does"
 (cd "$APP" && npx playwright test --update-snapshots=missing)

@@ -6,6 +6,8 @@ The app runs on Cloudflare Workers. These rules, the deploy setup and the browse
 
 Every push to `main` runs CI, except one that changes only Markdown outside the app. A newer push cancels the CI run of an older one, so while pushes come faster than CI runs, users get them once they pause. When CI passes, it announces it (`main-passed`), and the workflow "Move live" moves the branch `live` forward to the tested commit: never back, never by force. It then announces `live-moved`, which any workflow that should follow a deploy listens for. Cloudflare Workers Builds deploys `live`, but only when the move changes a file its build watch paths cover. So untested code never deploys. Never push to `live` by hand.
 
+The workflow "Release" listens for `live-moved` too. When a deployed file changed since the last release, it makes the next one on GitHub: a tag `v1.2.3` and notes that say in plain words what changed for the app's users. Claude writes them from the messages of the commits that changed a deployed file, so a commit's message says what its change means for them. What it is told to write, and for whom, is in `{{ app_dir }}/infra/release/release-notes.md`: make that fit the app. The first two numbers come from the version in the app's `package.json`: raise it by hand for a bigger step.
+
 ## Settings as code
 
 All Cloudflare settings live in two files in `{{ app_dir }}/`:

@@ -1,6 +1,6 @@
 # cloudflare-app-template: rules
 
-This repository is a Copier template layered on top of `michaltalaga/project-template`: what any web app on Cloudflare Workers needs to deploy and to be tested in a browser. `template/` is what Copier renders into a project. The workflow and the action at the root of `.github/` are shared: projects call them at `@main`, so a push here changes every project's deploy at once.
+This repository is a Copier template layered on top of `michaltalaga/project-template`: what any web app on Cloudflare Workers needs to deploy and to be tested in a browser. `template/` is what Copier renders into a project. The workflows and the action at the root of `.github/` are shared: projects call them at `@main`, so a push here changes every project's deploy at once.
 
 - project-template's rules apply here too: its `template/CLAUDE.md.jinja` (how we work, clean code, tests, docs). Read `{{ … }}` in them as this repository's values.
 - The Cloudflare rules every project gets are imported at the end, and they apply here too.

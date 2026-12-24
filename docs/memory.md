@@ -5,6 +5,7 @@ Lasting decisions and hard-won facts about this template repository, one line ea
 ## Decisions
 
 - Moving `live` is a workflow of its own, started by CI's announcement `main-passed` (project-template's events), so this layer adds files and never edits project-template's CI. It was `workflow_run` until 2026-12-17, which GitHub doesn't start after a CI run a workflow started, so a fix by Fix CI never went live.
+- Releases (Michal, 2026-12-24, as in another project of his): every move of `live` that deploys something is a release with notes for the app's users. Claude writes them from the whole messages of the commits; subject lines alone say too little, and a line of notes written with each change would have to be remembered by every session. The code is rendered into the project (`infra/release/`), because it reads the project's watch paths with the code in `infra/cloudflare/`.
 - No framework or build tool: the app serves `public/` as it is until it adds its own build. Browser tests run on `wrangler dev`, so they fit any Cloudflare app.
 - Copier can't merge two templates' JSON, so this layer renders the whole app `package.json` on the first copy; `scripts/test-template.sh` fails if it drops anything project-template put in it.
 - Social login is Better Auth in one Durable Object, through `kysely-durable-objects`, not D1 (Michal, 2026-12-16): Durable Objects are what the apps already use. It is an option, off by default, since an app without users needs none of it.

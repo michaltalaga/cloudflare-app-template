@@ -16,6 +16,7 @@ node scripts/update-templates.ts                                  # later: pull 
 ## What a project gets
 
 - **Deploys from the branch `live`.** When CI announces that `main` passed (project-template's events), the workflow "Move live" moves `live` forward to the tested commit and announces `live-moved`, and Cloudflare Workers Builds deploys it. Untested code never deploys, and a change to docs, workflows or tests alone doesn't deploy.
+- **Release notes people can read.** Each time `live` moves with something deployed changed, the workflow "Release" makes a release on GitHub, with notes on what changed for the app's users that Claude writes from the commits. It needs project-template's Actions secret `CLAUDE_CODE_OAUTH_TOKEN`; where Claude can't be reached, the notes only link to the commits.
 - **Cloudflare settings as code** in the app's folder: `wrangler.jsonc`, and `wrangler.builds.jsonc` for what wrangler can't hold (the build trigger and its watch paths). `npm run deploy` applies both.
 - **Browser tests**: Playwright against the app as `wrangler dev` serves it, with screenshot comparisons, plus a starter page and test.
 - **Rules for Claude** in `.claude/rules/cloudflare.md`.
@@ -30,9 +31,9 @@ node scripts/update-templates.ts                                  # later: pull 
 
 ## How changes reach projects
 
-- **Moving `live`.** A project's workflow only calls the shared workflow and action in `.github/` here, at `@main`, so a change reaches every project at once and must keep working with the callers projects already have.
+- **Moving `live`, and releases.** A project's workflows only call the shared workflows and action in `.github/` here, at `@main`, so a change reaches every project at once and must keep working with the callers projects already have.
 - **Everything else** is copied into the project and merged by `node scripts/update-templates.ts`, project-template's script, which updates every template the project is made from and finds this one by its answers file. The app's `package.json`, `wrangler.jsonc`, starter page and starter test belong to the project after the first copy, and updates leave them alone.
 
 ## Test
 
-`npm ci && npm run check` type-checks and tests the move-live action. `scripts/test-template.sh` renders a project from project-template with this template on top and checks it (`SOCIAL_LOGIN=true` turns that option on): only project-template's `package.json` is replaced and it keeps everything it had, the workflows are valid, `npm run check` passes (infra tests and browser tests), a visible change fails the screenshot, and an update leaves the project's own files alone. CI runs both on every push, the render with social login off and on.
+`npm ci && npm run check` type-checks and tests the move-live action. `scripts/test-template.sh` renders a project from project-template with this template on top and checks it (`SOCIAL_LOGIN=true` turns that option on): only project-template's `package.json` is replaced and it keeps everything it had, the workflows are valid, a release is made only of a deployed change, `npm run check` passes (infra tests and browser tests), a visible change fails the screenshot, and an update leaves the project's own files alone. CI runs both on every push, the render with social login off and on.

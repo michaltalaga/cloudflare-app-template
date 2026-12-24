@@ -1,0 +1,85 @@
+# Shared: makes a release on GitHub of what the branch live holds, when something deployed changed since the last release:
+# the next tag, v1.2.3, and notes that say what changed for the app's users, which Claude writes from the commits' messages.
+# The project's caller listens for the announcement live-moved (repository_dispatch), or is started by hand, and passes the
+# Actions secret CLAUDE_CODE_OAUTH_TOKEN. The project's own infra/release/main.ts says which release it is and writes the notes.
+#
+# Only CI moves live, to commits that passed, so what live holds needs no check here.
+#
+# Security: Claude gets no tools and only reads commit messages of main. Its token and the one that writes to the
+# repository are never in the same step, and neither stays in the checkout.
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      app-dir:
+        description: Folder that holds the app's package.json
+        type: string
+        required: true
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    if: (github.event_name == 'repository_dispatch' && github.event.action == 'live-moved') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir }}
+    steps:
+      # Every commit and tag, but only the files the release needs: a sparse checkout leaves the others' contents out.
+      - uses: actions/checkout@v7
+        with:
+          ref: live
+          fetch-depth: 0
+          sparse-checkout: ${{ inputs.app-dir }}/infra
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ inputs.app-dir }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ inputs.app-dir }}/package-lock.json
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # Nothing when nothing deployed changed, or when the release is out already, as when a run is started again.
+      - name: Which release
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(node infra/release/main.ts tag)
+          if [ -z "$tag" ]; then
+            echo "Nothing deployed changed since the last release." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$tag is released already." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.next.outputs.tag != ''
+        name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code || echo "::warning::Claude Code didn't install, so the release notes only link to the commits."
+      - if: steps.next.outputs.tag != ''
+        name: Claude writes the notes
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node infra/release/main.ts notes > "$RUNNER_TEMP/release-notes.md"
+      # The tag is made on its own first: a release that makes its tag may be refused when its commit changed a workflow.
+      - if: steps.next.outputs.tag != ''
+        name: Release it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2> /dev/null; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" --silent -f ref="refs/tags/$TAG" -f sha="$(git rev-parse HEAD)"
+          fi
+          url=$(gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md")
+          { echo "### [$TAG]($url)"; echo; cat "$RUNNER_TEMP/release-notes.md"; } >> "$GITHUB_STEP_SUMMARY"

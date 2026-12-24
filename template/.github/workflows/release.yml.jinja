@@ -1,0 +1,28 @@
+# When the branch live has moved (live-moved), makes a release on GitHub of what is now live: a tag, v1.2.3, and notes that
+# say in plain words what changed for the app's users, which Claude writes from the commits. Through cloudflare-app-template's
+# shared workflow; the code is in {{ app_dir }}/infra/release/, and what Claude is asked for in release-notes.md there.
+# Needs the Actions secret CLAUDE_CODE_OAUTH_TOKEN. By hand: Actions > Release > Run workflow, on main.
+# One release at a time: of those that wait, only the newest stays, and it tells of the earlier moves too.
+name: Release
+
+on:
+  repository_dispatch:
+    types: [live-moved]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: michaltalaga/cloudflare-app-template/.github/workflows/release.yml@main
+    permissions:
+      contents: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: {% raw %}${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}{% endraw %}
+    with:
+      app-dir: {{ app_dir }}

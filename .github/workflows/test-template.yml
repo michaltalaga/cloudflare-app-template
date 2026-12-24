@@ -1,6 +1,6 @@
 # Tests this template: the move-live action's types and tests, then a project rendered from
 # project-template with this template on top, checked (scripts/test-template.sh).
-# The shared workflow next to this file runs only when a project calls it.
+# The shared workflows next to this file run only when a project calls them.
 name: Test template
 
 on:
