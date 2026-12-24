@@ -4,6 +4,8 @@
 # One move at a time: of those that wait, only the newest stays. A move under way isn't cut off, though: it takes seconds,
 # and cut off between moving live and announcing it, it would leave those who follow a deploy untold.
 name: Move live
+# In the Actions list, a run says what it does, not the name of the event that started it.
+run-name: "CI passed, goes live: ${{ github.event.client_payload.title || github.event.client_payload.commit }}"
 
 on:
   repository_dispatch:

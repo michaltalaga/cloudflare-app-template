@@ -4,6 +4,8 @@
 # Needs the Actions secret CLAUDE_CODE_OAUTH_TOKEN. By hand: Actions > Release > Run workflow, on main.
 # One release at a time: of those that wait, only the newest stays, and it tells of the earlier moves too.
 name: Release
+# In the Actions list, a run says what it does, not the name of the event that started it. By hand, it's just called Release.
+run-name: "{% raw %}${{ github.event_name == 'repository_dispatch' && format('Live, gets release notes: {0}', github.event.client_payload.title || github.event.client_payload.commit) || 'Release' }}{% endraw %}"
 
 on:
   repository_dispatch:
