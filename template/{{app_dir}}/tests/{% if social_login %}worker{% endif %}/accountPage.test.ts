@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { accountPage } from "../../worker/auth/accountPage.ts";
+import type { AccountNotice } from "../../worker/auth/accounts.ts";
 import { github, google, testProvider } from "../../worker/auth/providers.ts";
 
 const USER = { id: "user-1", name: "Ada", email: "ada@example.com" };
 const signInLinks = (html: string) => [...html.matchAll(/href="(\/account\/sign-in\/[^"]*)"/g)].map((match) => match[1]);
 const READY = ["Admin", "Player 1"].map((name) => ({ providerId: testProvider.id, name }));
+/** What each of the page's sign-in links asks for. */
+const wishesOf = (html: string) => signInLinks(html).map((link) => new URLSearchParams(link?.split("?")[1]?.replaceAll("&amp;", "&")));
 /** The accounts that the page's sign-in links name, a link to a provider's own page as null. */
-const accountsOf = (html: string) => signInLinks(html).map((link) => new URLSearchParams(link?.split("?")[1]?.replaceAll("&amp;", "&")).get("as"));
+const accountsOf = (html: string) => wishesOf(html).map((wishes) => wishes.get("as"));
 
 describe("account page", () => {
   test("signed out, links to signing in with each provider, in order", async () => {
@@ -35,6 +38,24 @@ describe("account page", () => {
     const html = await accountPage({ user: { ...USER, name: "Admin" }, providers: [google, testProvider], readyAccounts: READY, notice: null }).text();
 
     assert.deepEqual(accountsOf(html), ["Player 1"]);
+  });
+
+  test("leads back to the app, whoever is signed in", async () => {
+    for (const user of [USER, null]) {
+      const html = await accountPage({ user, providers: [google], notice: null }).text();
+
+      assert.ok(html.includes('href="/"'));
+    }
+  });
+
+  test("whoever signs in again to delete their account comes back to the account page; anyone else goes on to the app", async () => {
+    const pageAfterSignIn = async (notice: AccountNotice | null) => {
+      const html = await accountPage({ user: null, providers: [google, testProvider], readyAccounts: READY, notice }).text();
+      return new Set(wishesOf(html).map((wishes) => wishes.get("to")));
+    };
+
+    assert.deepEqual(await pageAfterSignIn("signInToDelete"), new Set(["/account"]));
+    assert.deepEqual(await pageAfterSignIn(null), new Set([null]));
   });
 
   test("links an admin to every account, and no one else", async () => {

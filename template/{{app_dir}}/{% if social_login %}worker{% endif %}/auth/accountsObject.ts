@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { Kysely } from "kysely";
 import { DurableObjectSqliteDialect, type SqlStorage } from "kysely-durable-objects";
-import { ACCOUNT_PAGE_PATH, accountPageTelling, DELETE_ACCOUNT_PATH, SIGN_IN_PATH, SIGN_OUT_PATH, type SignInWishes, signInWishesOf } from "./accounts.ts";
+import { ACCOUNT_PAGE_PATH, accountPageTelling, APP_START_PATH, DELETE_ACCOUNT_PATH, SIGN_IN_PATH, SIGN_OUT_PATH, type SignInWishes, signInWishesOf } from "./accounts.ts";
 import { authOptions } from "./authOptions.ts";
 import { keepAnAdmin } from "./roles.ts";
 import { offeredProviders, signInSecret, type SignInProvider, type WorkerSettings } from "./signInProvider.ts";
@@ -71,7 +71,7 @@ export function accountsObject(providers: readonly SignInProvider[]) {
 /** Sends the browser to the provider's sign-in page, with the cookie Better Auth checks when it comes back. */
 async function signIn(auth: Auth, request: Request, providerId: string, wishes: SignInWishes): Promise<Response> {
   const started = await auth.api.signInSocial({
-    body: { provider: providerId, callbackURL: wishes.to ?? ACCOUNT_PAGE_PATH, errorCallbackURL: ACCOUNT_PAGE_PATH, ...(wishes.as === undefined ? {} : { loginHint: wishes.as }) },
+    body: { provider: providerId, callbackURL: wishes.to ?? APP_START_PATH, errorCallbackURL: ACCOUNT_PAGE_PATH, ...(wishes.as === undefined ? {} : { loginHint: wishes.as }) },
     headers: request.headers,
     asResponse: true,
   });

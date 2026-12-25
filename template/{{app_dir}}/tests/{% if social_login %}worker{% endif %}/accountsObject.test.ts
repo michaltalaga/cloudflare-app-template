@@ -163,11 +163,17 @@ describe("signing in to an account on the developer's own machine", () => {
     assert.equal((await idsIn(db, "user")).length, 2);
   });
 
-  test("leads to the account page when the page asked for is another site's", async (t) => {
+  test("leads to the app's first page when none is asked for", async (t) => {
+    const { signIn } = await localApp(t);
+
+    assert.equal((await signIn({ as: "Player 1" })).leadsTo, `${APP}/`);
+  });
+
+  test("leads to the app's first page when the page asked for is another site's", async (t) => {
     const { signIn } = await localApp(t);
 
     for (const to of ["https://elsewhere.example.com/", "//elsewhere.example.com", "/\\elsewhere.example.com", "http://"]) {
-      assert.equal((await signIn({ as: "Admin", to })).leadsTo, `${APP}/account`);
+      assert.equal((await signIn({ as: "Admin", to })).leadsTo, `${APP}/`);
     }
     assert.equal(new URL((await signIn({ as: "Admin", to: "/.//elsewhere.example.com" })).leadsTo).origin, APP);
   });

@@ -13,8 +13,13 @@ test("a player signs in with a provider and signs out again", async ({ page }) =
   await page.getByRole("link", { name: "Sign in with Test" }).click();
   await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
 
+  await expect(page, "signing in leads into the app").toHaveURL("/");
+  await page.getByRole("link", { name: "Account" }).click();
   await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
   await expect(page).toHaveScreenshot("signed-in.png");
+  await page.getByRole("link", { name: "Back to the start page" }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: "Account" }).click();
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
@@ -71,11 +76,13 @@ test("a provider that isn't set up can't be used", async ({ request }) => {
   expect(response.status()).toBeGreaterThanOrEqual(400);
 });
 
-/** Signs a player in from the account page, the way a user does. */
+/** Signs a player in from the account page, the way a user does, and comes back to it from the app. */
 async function signInAs(page: Page, player: { readonly name: string }): Promise<void> {
   await page.goto("/account");
   await page.getByRole("link", { name: "Sign in with Test" }).click();
   await page.getByRole("link", { name: `Sign in as ${player.name}` }).click();
+  await expect(page).toHaveURL("/");
+  await page.goto("/account");
   await expect(page.getByText(player.name)).toBeVisible();
 }
 

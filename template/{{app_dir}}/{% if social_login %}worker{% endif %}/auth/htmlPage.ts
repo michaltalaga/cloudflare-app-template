@@ -35,6 +35,7 @@ function pageHtml(title: string, body: string): string {
       details button { margin: 0 auto; }
       .button, button {
         display: block;
+        box-sizing: border-box;
         min-width: 14rem;
         padding: 0.6rem 1rem;
         border: 1px solid #1f1e1b;

@@ -3,6 +3,8 @@
 
 /** Where Better Auth answers: callbacks from providers, the session, signing out. */
 export const AUTH_PATH = "/api/auth";
+/** The app's first page, where a sign-in leads unless it names another. */
+export const APP_START_PATH = "/";
 /** The account page: who is signed in, or the ways to sign in. */
 export const ACCOUNT_PAGE_PATH = "/account";
 /** Followed by a provider's id, starts signing in with it. */
@@ -67,7 +69,7 @@ export function isAccountsPath(pathname: string): boolean {
 export interface SignInWishes {
   /** The account to sign in to, by a name its provider knows. */
   readonly as?: string;
-  /** The page of the app to come back to, instead of the account page. */
+  /** The page of the app to come back to, instead of its first page. */
   readonly to?: string;
 }
 
