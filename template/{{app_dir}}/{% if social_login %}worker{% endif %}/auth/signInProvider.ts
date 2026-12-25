@@ -11,6 +11,8 @@ export type ProviderSetup =
     readonly config: GenericOAuthConfig;
     /** The accounts one click signs into, by the names the provider knows them by; none where the provider asks the user. */
     readonly accounts?: readonly string[];
+    /** The email of an account of its own that is always an admin, whoever signed in before it. */
+    readonly admin?: string;
   };
 
 /** A way to sign in. It is offered only where the Worker has its settings. */

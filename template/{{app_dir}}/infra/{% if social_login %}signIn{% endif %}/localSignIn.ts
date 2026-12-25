@@ -18,13 +18,14 @@ export interface LocalSignIn {
   readonly stop: () => void;
 }
 
-/** Starts signing in to the accounts of these names. On a fresh database, the first one signed in to is the admin. */
-export async function startLocalSignIn(names: readonly string[]): Promise<LocalSignIn> {
-  const server = standInProvider(names.map(accountNamed));
+/** Starts signing in to an admin's account and to the players' accounts, by their names. */
+export async function startLocalSignIn(adminName: string, playerNames: readonly string[]): Promise<LocalSignIn> {
+  const admin = accountNamed(adminName);
+  const server = standInProvider([admin, ...playerNames.map(accountNamed)]);
   await new Promise<void>((resolve, reject) => server.once("error", reject).listen(FREE_PORT, OWN_ADDRESS, resolve));
   const { port } = server.address() as AddressInfo;
   return {
-    settings: { BETTER_AUTH_SECRET: LOCAL_SECRET, TEST_SIGN_IN_URL: `http://${OWN_ADDRESS}:${port}`, TEST_SIGN_IN_ACCOUNTS: names.join(",") },
+    settings: { BETTER_AUTH_SECRET: LOCAL_SECRET, TEST_SIGN_IN_URL: `http://${OWN_ADDRESS}:${port}`, TEST_SIGN_IN_ACCOUNTS: [adminName, ...playerNames].join(","), TEST_SIGN_IN_ADMIN: admin.email },
     stop: () => {
       server.close();
       server.closeAllConnections();

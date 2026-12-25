@@ -35,6 +35,26 @@ describe("keeping an admin", () => {
     assert.deepEqual(await rolesOf(db), { later: "user", first: "admin" });
   });
 
+  test("makes the appointed account admin beside an earlier one, and no other", async () => {
+    const db = await accountsDatabase([
+      { id: "first", createdAt: "2026-01-01T00:00:00.000Z", role: "admin" },
+      { id: "second", createdAt: "2026-02-01T00:00:00.000Z", role: "user" },
+      { id: "appointed", createdAt: "2026-03-01T00:00:00.000Z", role: "user" },
+    ]);
+
+    await keepAnAdmin(db, ["appointed@example.com"]);
+
+    assert.deepEqual(await rolesOf(db), { first: "admin", second: "user", appointed: "admin" });
+  });
+
+  test("makes nobody admin before the appointed account is there", async () => {
+    const db = await accountsDatabase([{ id: "first", createdAt: "2026-01-01T00:00:00.000Z", role: "user" }]);
+
+    await keepAnAdmin(db, ["appointed@example.com"]);
+
+    assert.deepEqual(await rolesOf(db), { first: "user" });
+  });
+
   test("changes nothing when an account is already admin", async () => {
     const db = await accountsDatabase([
       { id: "first", createdAt: "2026-01-01T00:00:00.000Z", role: "user" },

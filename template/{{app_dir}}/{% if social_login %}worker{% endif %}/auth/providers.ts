@@ -32,7 +32,7 @@ const TEST_CLIENT = { clientId: "test-client", clientSecret: "test-client-secret
  * A stand-in provider for the browser tests and for an app run on a developer's own machine, at the OAuth server that
  * TEST_SIGN_IN_URL names (infra/signIn/standInProvider.ts). That server signs in whoever asks, so it is offered only to an
  * app on a local address, never to the deployed Worker. TEST_SIGN_IN_ACCOUNTS names, between commas, the accounts to offer
- * at a click.
+ * at a click, and TEST_SIGN_IN_ADMIN is the email of the one that is always an admin.
  */
 export const testProvider: SignInProvider = {
   id: "test",
@@ -40,8 +40,10 @@ export const testProvider: SignInProvider = {
   setUp(settings, origin) {
     const serverUrl = filledSetting(settings, "TEST_SIGN_IN_URL");
     if (serverUrl === null || !LOCAL_HOSTS.has(new URL(origin).hostname)) return null;
+    const admin = filledSetting(settings, "TEST_SIGN_IN_ADMIN");
     return {
       kind: "oauth",
+      ...(admin === null ? {} : { admin }),
       accounts: filledSetting(settings, "TEST_SIGN_IN_ACCOUNTS")?.split(",") ?? [],
       config: {
         providerId: "test",

@@ -124,7 +124,7 @@ describe("deleting an account", () => {
 describe("signing in to an account on the developer's own machine", () => {
   /** The accounts object of an app run locally, beside its stand-in provider, and a browser's way through a sign-in. */
   async function localApp(t: TestContext) {
-    const { settings, stop } = await startLocalSignIn(["Admin", "Player 1"]);
+    const { settings, stop } = await startLocalSignIn("Admin", ["Player 1"]);
     t.after(stop);
     const { object, db } = await startedAccounts([testProvider], settings);
     /** Follows a sign-in to its end: where it leads, and as whom. */
@@ -150,11 +150,11 @@ describe("signing in to an account on the developer's own machine", () => {
     assert.equal(leadsTo, `${APP}/camp?game=1`);
   });
 
-  test("makes the first account admin and the next one a player, and finds each again", async (t) => {
+  test("makes the admin's account admin whoever came before it, the others players, and finds each again", async (t) => {
     const { signIn, db } = await localApp(t);
 
-    const admin = await signIn({ as: "Admin" });
     const player = await signIn({ as: "Player 1" });
+    const admin = await signIn({ as: "Admin" });
     const adminAgain = await signIn({ as: "Admin" });
 
     assert.equal(admin.user.role, "admin");

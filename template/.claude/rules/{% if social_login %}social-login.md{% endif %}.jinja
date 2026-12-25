@@ -32,7 +32,7 @@ Secrets are the one Cloudflare setting not kept in files. Never write a secret's
 
 ## On a developer's own machine
 
-`startLocalSignIn(names)` (`infra/signIn/localSignIn.ts`) lets an app run locally offer a few accounts of its own, so nobody signs in at a real provider while building. It starts a stand-in OAuth server that only this machine reaches, and gives the settings the Worker needs beside it: whatever runs the app locally starts it and passes them on (`wrangler dev --var …`, or the `config` of Cloudflare's Vite plugin). `worker/main.ts` gives the account page the `readyAccounts` of the providers offered; each is then one click, both to sign in and to switch from another account. The first account signed in to is the admin, so sign in to that one first.
+`startLocalSignIn(adminName, playerNames)` (`infra/signIn/localSignIn.ts`) lets an app run locally offer a few accounts of its own, so nobody signs in at a real provider while building. It starts a stand-in OAuth server that only this machine reaches, and gives the settings the Worker needs beside it: whatever runs the app locally starts it and passes them on (`wrangler dev --var …`, or the `config` of Cloudflare's Vite plugin). `worker/main.ts` gives the account page the `readyAccounts` of the providers offered; each is then one click, both to sign in and to switch from another account. The admin's account is an admin whoever signed in before it, and the others never become one.
 
 The deployed Worker can't offer them: it has no such settings and no server that would sign anyone in, and it isn't on a local address. To try real sign-in, use the deployed app, or put a provider's client ID and secret in `.dev.vars` (git-ignored) with a client of that provider that allows the local address.
 

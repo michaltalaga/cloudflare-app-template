@@ -18,15 +18,16 @@ const CLIENT_ADDRESS_HEADER = "cf-connecting-ip";
 export function authOptions(db: Kysely<object>, secret: string, origin: string, offered: readonly OfferedProvider[]): BetterAuthOptions {
   const socialProviders = Object.fromEntries(offered.flatMap(({ provider, setup }) => setup.kind === "built-in" ? [[provider.id, { clientId: setup.clientId, clientSecret: setup.clientSecret }]] : []));
   const oauthServers = offered.flatMap(({ setup }) => setup.kind === "oauth" ? [setup.config] : []);
+  const appointed = offered.flatMap(({ setup }) => setup.kind === "oauth" && setup.admin !== undefined ? [setup.admin] : []);
   return {
     baseURL: origin,
     basePath: AUTH_PATH,
     secret,
     database: { db, type: "sqlite" },
     socialProviders,
-    user: { deleteUser: { enabled: true, afterDelete: () => keepAnAdmin(db) } },
+    user: { deleteUser: { enabled: true, afterDelete: () => keepAnAdmin(db, appointed) } },
     plugins: [admin({ adminRoles: [ADMIN_ROLE] }), ...(oauthServers.length > 0 ? [genericOAuth({ config: oauthServers })] : [])],
-    databaseHooks: { user: { create: { after: () => keepAnAdmin(db) } } },
+    databaseHooks: { user: { create: { after: () => keepAnAdmin(db, appointed) } } },
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] } },
   };
 }
