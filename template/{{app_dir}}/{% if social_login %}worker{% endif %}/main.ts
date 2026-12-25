@@ -5,7 +5,7 @@ import { accountPage } from "./auth/accountPage.ts";
 import { ACCOUNT_LIST_PATH, ACCOUNT_PAGE_PATH, accountNoticeOf, type AccountsNamespace, forwardToAccounts, isAccountsPath, listAccounts, readSignedInUser } from "./auth/accounts.ts";
 import { accountsObject } from "./auth/accountsObject.ts";
 import { discord, facebook, github, google, microsoft, testProvider } from "./auth/providers.ts";
-import { offeredProviders, type WorkerSettings } from "./auth/signInProvider.ts";
+import { offeredProviders, readyAccounts, type WorkerSettings } from "./auth/signInProvider.ts";
 
 /** The ways to sign in, in the order of their buttons. Each is offered once the Worker has its settings. */
 const SIGN_IN_PROVIDERS = [google, microsoft, github, discord, facebook, testProvider];
@@ -22,9 +22,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === ACCOUNT_PAGE_PATH) {
+      const offered = offeredProviders(SIGN_IN_PROVIDERS, env, url.origin);
       return accountPage({
         user: await readSignedInUser(request, env.ACCOUNTS),
-        providers: offeredProviders(SIGN_IN_PROVIDERS, env, url.origin).map(({ provider }) => provider),
+        providers: offered.map(({ provider }) => provider),
+        readyAccounts: readyAccounts(offered),
         notice: accountNoticeOf(url.searchParams),
       });
     }

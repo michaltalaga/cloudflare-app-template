@@ -6,7 +6,12 @@ export type WorkerSettings = Readonly<Record<string, unknown>>;
 /** How Better Auth signs in with a provider: as one of the providers it has built in, or as any OAuth server. */
 export type ProviderSetup =
   | { readonly kind: "built-in"; readonly clientId: string; readonly clientSecret: string }
-  | { readonly kind: "oauth"; readonly config: GenericOAuthConfig };
+  | {
+    readonly kind: "oauth";
+    readonly config: GenericOAuthConfig;
+    /** The accounts one click signs into, by the names the provider knows them by; none where the provider asks the user. */
+    readonly accounts?: readonly string[];
+  };
 
 /** A way to sign in. It is offered only where the Worker has its settings. */
 export interface SignInProvider {
@@ -24,6 +29,13 @@ export interface OfferedProvider {
   readonly setup: ProviderSetup;
 }
 
+/** An account that one click signs into. */
+export interface ReadyAccount {
+  readonly providerId: string;
+  /** The name its provider knows it by. */
+  readonly name: string;
+}
+
 /** The secret Better Auth signs sessions with. Without it, no provider is offered. */
 export function signInSecret(settings: WorkerSettings): string | null {
   return filledSetting(settings, "BETTER_AUTH_SECRET");
@@ -36,6 +48,11 @@ export function offeredProviders(providers: readonly SignInProvider[], settings:
     const setup = provider.setUp(settings, origin);
     return setup === null ? [] : [{ provider, setup }];
   });
+}
+
+/** The accounts one click signs into, at any of these providers. */
+export function readyAccounts(offered: readonly OfferedProvider[]): ReadyAccount[] {
+  return offered.flatMap(({ provider, setup }) => setup.kind === "oauth" ? (setup.accounts ?? []).map((name) => ({ providerId: provider.id, name })) : []);
 }
 
 /** A setting's value, or null when it is missing or empty. */

@@ -29,9 +29,10 @@ const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const TEST_CLIENT = { clientId: "test-client", clientSecret: "test-client-secret" };
 
 /**
- * A stand-in provider for the browser tests, at the OAuth server that TEST_SIGN_IN_URL names
- * (tests/e2e/fakeSignInProvider.ts). That server signs in whoever asks, so it is offered only to an app on
- * a local address, never to the deployed Worker.
+ * A stand-in provider for the browser tests and for an app run on a developer's own machine, at the OAuth server that
+ * TEST_SIGN_IN_URL names (infra/signIn/standInProvider.ts). That server signs in whoever asks, so it is offered only to an
+ * app on a local address, never to the deployed Worker. TEST_SIGN_IN_ACCOUNTS names, between commas, the accounts to offer
+ * at a click.
  */
 export const testProvider: SignInProvider = {
   id: "test",
@@ -41,6 +42,7 @@ export const testProvider: SignInProvider = {
     if (serverUrl === null || !LOCAL_HOSTS.has(new URL(origin).hostname)) return null;
     return {
       kind: "oauth",
+      accounts: filledSetting(settings, "TEST_SIGN_IN_ACCOUNTS")?.split(",") ?? [],
       config: {
         providerId: "test",
         ...TEST_CLIENT,

@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { readFileSync } from "node:fs";
+import { describe, test, type TestContext } from "node:test";
 import { Kysely, sql } from "kysely";
 import { DurableObjectSqliteDialect } from "kysely-durable-objects";
-import { accountPageTelling } from "../../worker/auth/accounts.ts";
+import { startLocalSignIn } from "../../infra/signIn/localSignIn.ts";
+import { accountPageTelling, signInAddress, type SignInWishes } from "../../worker/auth/accounts.ts";
 import { accountsObject } from "../../worker/auth/accountsObject.ts";
+import { testProvider } from "../../worker/auth/providers.ts";
+import type { SignInProvider, WorkerSettings } from "../../worker/auth/signInProvider.ts";
 import { memorySqlStorage } from "./memorySqlStorage.ts";
 
 const APP = "http://localhost:8787";
@@ -16,10 +20,10 @@ const DAY_MS = 24 * HOUR_MS;
 const LONG_AGO_MS = 2 * DAY_MS;
 
 /** An accounts object as the Worker starts it, with its tables made, and its database to look into. */
-async function startedAccounts() {
+async function startedAccounts(providers: readonly SignInProvider[] = [], settings: WorkerSettings = { BETTER_AUTH_SECRET: SECRET }) {
   const storage = memorySqlStorage();
   let started: Promise<unknown> = Promise.resolve();
-  const AccountsObject = accountsObject([]);
+  const AccountsObject = accountsObject(providers);
   const state = {
     storage: { sql: storage },
     blockConcurrencyWhile<T>(callback: () => Promise<T>): Promise<T> {
@@ -28,7 +32,7 @@ async function startedAccounts() {
       return running;
     },
   };
-  const object = new AccountsObject(state, { BETTER_AUTH_SECRET: SECRET });
+  const object = new AccountsObject(state, settings);
   await started;
   return { object, db: new Kysely<object>({ dialect: new DurableObjectSqliteDialect(storage) }) };
 }
@@ -114,5 +118,63 @@ describe("deleting an account", () => {
 
     assert.equal(await roleOf(db, "older"), "admin");
     assert.equal(await roleOf(db, "newest"), "user");
+  });
+});
+
+describe("signing in to an account on the developer's own machine", () => {
+  /** The accounts object of an app run locally, beside its stand-in provider, and a browser's way through a sign-in. */
+  async function localApp(t: TestContext) {
+    const { settings, stop } = await startLocalSignIn(["Admin", "Player 1"]);
+    t.after(stop);
+    const { object, db } = await startedAccounts([testProvider], settings);
+    /** Follows a sign-in to its end: where it leads, and as whom. */
+    const signIn = async (wishes: SignInWishes) => {
+      const started = await object.fetch(new Request(`${APP}${signInAddress("test", wishes)}`));
+      const cookie = cookiesSetBy(started);
+      const answered = await fetch(started.headers.get("location") ?? "", { redirect: "manual" });
+      const back = await object.fetch(new Request(answered.headers.get("location") ?? "", { headers: { cookie } }));
+      const session = await object.fetch(new Request(`${APP}/api/auth/get-session`, { headers: { cookie: cookiesSetBy(back) } }));
+      const { user } = (await session.json()) as { user: { id: string; name: string; role: string } };
+      return { leadsTo: new URL(back.headers.get("location") ?? "", APP).href, user };
+    };
+    return { signIn, db };
+  }
+  const cookiesSetBy = (response: Response) => response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
+
+  test("needs no provider's page, and leads to the page asked for", async (t) => {
+    const { signIn } = await localApp(t);
+
+    const { user, leadsTo } = await signIn({ as: "Admin", to: "/camp?game=1" });
+
+    assert.equal(user.name, "Admin");
+    assert.equal(leadsTo, `${APP}/camp?game=1`);
+  });
+
+  test("makes the first account admin and the next one a player, and finds each again", async (t) => {
+    const { signIn, db } = await localApp(t);
+
+    const admin = await signIn({ as: "Admin" });
+    const player = await signIn({ as: "Player 1" });
+    const adminAgain = await signIn({ as: "Admin" });
+
+    assert.equal(admin.user.role, "admin");
+    assert.equal(player.user.role, "user");
+    assert.equal(adminAgain.user.id, admin.user.id);
+    assert.equal((await idsIn(db, "user")).length, 2);
+  });
+
+  test("leads to the account page when the page asked for is another site's", async (t) => {
+    const { signIn } = await localApp(t);
+
+    for (const to of ["https://elsewhere.example.com/", "//elsewhere.example.com", "/\\elsewhere.example.com", "http://"]) {
+      assert.equal((await signIn({ as: "Admin", to })).leadsTo, `${APP}/account`);
+    }
+    assert.equal(new URL((await signIn({ as: "Admin", to: "/.//elsewhere.example.com" })).leadsTo).origin, APP);
+  });
+
+  test("is no setting of the deployed Worker", () => {
+    const deployed = readFileSync(new URL("../../wrangler.jsonc", import.meta.url), "utf8");
+
+    assert.ok(!deployed.includes("TEST_SIGN_IN"));
   });
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { github, google, testProvider } from "../../worker/auth/providers.ts";
-import { offeredProviders } from "../../worker/auth/signInProvider.ts";
+import { offeredProviders, readyAccounts } from "../../worker/auth/signInProvider.ts";
 
 const DEPLOYED = "https://app.example.com";
 const LOCAL = "http://127.0.0.1:8788";
@@ -42,6 +42,14 @@ describe("test provider", () => {
 
   test("is not offered without its server", () => {
     assert.deepEqual(offeredIds(SECRET, LOCAL), []);
+  });
+
+  test("offers a click into each account named, only where it is offered itself", () => {
+    const settings = { ...SECRET, ...TEST_SERVER, TEST_SIGN_IN_ACCOUNTS: "Admin,Player 1" };
+    const names = (origin: string) => readyAccounts(offeredProviders([google, testProvider], settings, origin)).map(({ name }) => name);
+
+    assert.deepEqual(names(LOCAL), ["Admin", "Player 1"]);
+    assert.deepEqual(names(DEPLOYED), []);
   });
 
   test("signs in at its server's addresses", () => {

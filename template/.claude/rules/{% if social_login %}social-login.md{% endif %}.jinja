@@ -30,9 +30,15 @@ Secrets are the one Cloudflare setting not kept in files. Never write a secret's
 - `BETTER_AUTH_SECRET` signs sessions. Without it no provider is offered; changing it signs everyone out. Nobody needs to know it, so a session on the **{{ cloud_environment }}** cloud environment makes and sets it, once: random bytes piped straight into `PUT /accounts/{account_id}/workers/scripts/{worker}/secrets` (`{"name":"BETTER_AUTH_SECRET","type":"secret_text","text":…}`), never printed. `GET` on the same path lists the names already set.
 - `<PROVIDER>_CLIENT_ID` and `<PROVIDER>_CLIENT_SECRET` for each provider come from the provider's site, so {{ owner_name }} adds them: in the Cloudflare dashboard (the Worker > Settings > Variables and Secrets, type Secret) or with `npx wrangler secret put <NAME>` in `{{ app_dir }}/`.
 
+## On a developer's own machine
+
+`startLocalSignIn(names)` (`infra/signIn/localSignIn.ts`) lets an app run locally offer a few accounts of its own, so nobody signs in at a real provider while building. It starts a stand-in OAuth server that only this machine reaches, and gives the settings the Worker needs beside it: whatever runs the app locally starts it and passes them on (`wrangler dev --var …`, or the `config` of Cloudflare's Vite plugin). `worker/main.ts` gives the account page the `readyAccounts` of the providers offered; each is then one click, both to sign in and to switch from another account. The first account signed in to is the admin, so sign in to that one first.
+
+The deployed Worker can't offer them: it has no such settings and no server that would sign anyone in, and it isn't on a local address. To try real sign-in, use the deployed app, or put a provider's client ID and secret in `.dev.vars` (git-ignored) with a client of that provider that allows the local address.
+
 ## Tests
 
-- The browser tests sign in with `testProvider` at a stand-in OAuth server (`tests/e2e/fakeSignInProvider.ts`). `playwright.config.ts` starts that server and gives `wrangler dev` its address as `TEST_SIGN_IN_URL`, with a test-only `BETTER_AUTH_SECRET`.
+- The browser tests sign in with `testProvider` at the same stand-in OAuth server, with accounts of their own (`tests/e2e/fakeSignInProvider.ts`). `playwright.config.ts` starts that server and gives `wrangler dev` its address as `TEST_SIGN_IN_URL`, with a test-only `BETTER_AUTH_SECRET`.
 - That server signs in whoever asks, so the test provider is offered only to an app on a local address. Never set `TEST_SIGN_IN_URL` on the deployed Worker anyway.
 
 ## Turning the option on in an existing project

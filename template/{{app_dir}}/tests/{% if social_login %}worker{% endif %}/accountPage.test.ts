@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { accountPage } from "../../worker/auth/accountPage.ts";
-import { github, google } from "../../worker/auth/providers.ts";
+import { github, google, testProvider } from "../../worker/auth/providers.ts";
 
 const USER = { id: "user-1", name: "Ada", email: "ada@example.com" };
 const signInLinks = (html: string) => [...html.matchAll(/href="(\/account\/sign-in\/[^"]*)"/g)].map((match) => match[1]);
+const READY = ["Admin", "Player 1"].map((name) => ({ providerId: testProvider.id, name }));
+/** The accounts that the page's sign-in links name, a link to a provider's own page as null. */
+const accountsOf = (html: string) => signInLinks(html).map((link) => new URLSearchParams(link?.split("?")[1]?.replaceAll("&amp;", "&")).get("as"));
 
 describe("account page", () => {
   test("signed out, links to signing in with each provider, in order", async () => {
@@ -19,6 +22,19 @@ describe("account page", () => {
 
     assert.ok(html.includes('action="/account/sign-out"'));
     assert.deepEqual(signInLinks(html), []);
+  });
+
+  test("signed out, offers a click into each ready account in place of their provider's page", async () => {
+    const html = await accountPage({ user: null, providers: [google, testProvider], readyAccounts: READY, notice: null }).text();
+
+    assert.deepEqual(accountsOf(html), ["Admin", "Player 1", null]);
+    assert.equal(signInLinks(html).at(-1), "/account/sign-in/google");
+  });
+
+  test("signed in, offers a click into each other ready account", async () => {
+    const html = await accountPage({ user: { ...USER, name: "Admin" }, providers: [google, testProvider], readyAccounts: READY, notice: null }).text();
+
+    assert.deepEqual(accountsOf(html), ["Player 1"]);
   });
 
   test("links an admin to every account, and no one else", async () => {

@@ -63,6 +63,28 @@ export function isAccountsPath(pathname: string): boolean {
   return pathname.startsWith(`${AUTH_PATH}/`) || pathname.startsWith(SIGN_IN_PATH) || pathname === SIGN_OUT_PATH || pathname === DELETE_ACCOUNT_PATH;
 }
 
+/** What a sign-in may name besides the provider, in the address that starts it. */
+export interface SignInWishes {
+  /** The account to sign in to, by a name its provider knows. */
+  readonly as?: string;
+  /** The page of the app to come back to, instead of the account page. */
+  readonly to?: string;
+}
+
+/** The address that starts signing in with a provider. */
+export function signInAddress(providerId: string, wishes: SignInWishes = {}): string {
+  const query = new URLSearchParams({ ...wishes }).toString();
+  return `${SIGN_IN_PATH}${encodeURIComponent(providerId)}${query === "" ? "" : `?${query}`}`;
+}
+
+/** What the address that started a sign-in names. A page to come back to is only ever one of the app's own. */
+export function signInWishesOf(url: URL): SignInWishes {
+  const as = url.searchParams.get("as");
+  const to = url.searchParams.get("to");
+  const page = to === null || !URL.canParse(to, url.origin) ? null : new URL(to, url.origin);
+  return { ...(as === null ? {} : { as }), ...(page === null || page.origin !== url.origin ? {} : { to: page.href }) };
+}
+
 /** The account page's address, telling the user what just happened. */
 export function accountPageTelling(notice: AccountNotice): string {
   return `${ACCOUNT_PAGE_PATH}?${ACCOUNT_NOTICES[notice]}`;
