@@ -16,7 +16,7 @@ node scripts/update-templates.ts                                  # later: pull 
 ## What a project gets
 
 - **Deploys from the branch `live`.** When CI announces that `main` passed (project-template's events), the workflow "Move live" moves `live` forward to the tested commit and announces `live-moved`, and Cloudflare Workers Builds deploys it. Untested code never deploys, and a change to docs, workflows or tests alone doesn't deploy.
-- **Release notes people can read.** Each time `live` moves with something deployed changed, the workflow "Release" makes a release on GitHub, with notes on what changed for the app's users that Claude writes from the commits. It needs project-template's Actions secret `CLAUDE_CODE_OAUTH_TOKEN`; where Claude can't be reached, the notes only link to the commits.
+- **Release notes people can read.** Each time `live` moves with something deployed changed, the workflow "Release" makes a release on GitHub, with notes that Claude writes from the commits: what is new, changed or fixed for the app's users. It needs project-template's Actions secret `CLAUDE_CODE_OAUTH_TOKEN`; where Claude can't be reached, the notes only link to the commits.
 - **Cloudflare settings as code** in the app's folder: `wrangler.jsonc`, and `wrangler.builds.jsonc` for what wrangler can't hold (the build trigger and its watch paths). `npm run deploy` applies both.
 - **Browser tests**: Playwright against the app as `wrangler dev` serves it, with screenshot comparisons, plus a starter page and test.
 - **Rules for Claude** in `.claude/rules/cloudflare.md`.
